@@ -84,6 +84,8 @@ export async function markSeatedFromWaitingList({
 		.returning({ id: schema.waitingListEntry.id, schoolId: schema.waitingListEntry.schoolId });
 	if (!entry) return undefined;
 	waitingListEntryPubsub.updated(entry.id);
+	// it leaves those waiting, whose lists and counts only hear of rows coming and going
+	waitingListEntryPubsub.removed();
 	return { schoolId: entry.schoolId };
 }
 
@@ -157,4 +159,6 @@ export async function updateWaitingListEntry({
 			.where(whereRows({ table: schema.waitingListEntry, filter: { id } }));
 	});
 	waitingListEntryPubsub.updated(id);
+	// hidden or shown again, it leaves or joins those waiting (see `markSeatedFromWaitingList`)
+	if (typeof hidden === 'boolean') waitingListEntryPubsub.created();
 }

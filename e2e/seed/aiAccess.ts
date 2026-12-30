@@ -106,8 +106,8 @@ export async function seedAiAccess(db: NodePgDatabase) {
 
 /**
  * Fixtures for the team's AI log (e2e/team/ai-log.spec.ts): a conference of its own, assistants on,
- * one project management member and more calls than the log shows (200), so every new call also
- * pushes the oldest one out. Every run starts with exactly these calls.
+ * one project management member and more calls than the log shows on a page (50), so every new call
+ * also pushes the page's oldest one out. Every run starts with exactly these calls.
  */
 export const aiLogFixture = {
 	conferenceId: 'e2e00000conference0000log',

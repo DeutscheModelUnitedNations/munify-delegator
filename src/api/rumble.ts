@@ -1,4 +1,4 @@
-import { redisPubSub, rumble } from '@m1212e/rumble';
+import { redisPubSub, rumble, RumbleError } from '@m1212e/rumble';
 import type { RequestEvent } from '@sveltejs/kit';
 import { trace } from '@opentelemetry/api';
 import { dev } from '$app/env';
@@ -146,7 +146,7 @@ export const implementObject: typeof r.implementObject = ({ fields, ...config })
 		})
 	});
 
-export const { implementQuery, implementCount, enumType, inputType, objectType, abilities } = r;
+export const { implementQuery, enumType, inputType, objectType, abilities } = r;
 
 type Schema = typeof schema;
 type EnumName = {
@@ -173,11 +173,72 @@ export function databaseEnum<const Name extends EnumName>(name: Name): EnumTypeR
 
 type Table = Parameters<typeof r.changed>[0];
 
-/** A table to hear of, or only some of what happens to it. */
-type Watched = Table | { table: Table; on: readonly TableAction[] };
+/**
+ * A table to hear of, or only some of what happens to it. `among` names the rows an answer was made
+ * of: updates of other rows are passed over, for a field many people keep open.
+ */
+type Watched<Answer = never> =
+	| Table
+	| { table: Table; on: readonly TableAction[]; among?: (answer: Answer) => readonly string[] };
 
-/** How long `liveQueryField` gathers changes before it reads again. */
+/** How long a live field gathers changes before it reads again. */
 const LIVE_DEBOUNCE_MS = 50;
+
+type Change = { table: string; action: TableAction; ids?: readonly string[] };
+
+/** Whether a change may alter the `answer` given last. */
+function concerns<Answer>({
+	watched,
+	change: { table, action, ids },
+	answer
+}: {
+	watched: Watched<Answer>;
+	change: Change;
+	answer: Answer | undefined;
+}) {
+	if (typeof watched === 'string') return watched === table;
+	if (watched.table !== table || !watched.on.includes(action)) return false;
+	if (!watched.among || !ids || answer === undefined) return true;
+	const among = new Set(watched.among(answer));
+	return ids.some((id) => among.has(id));
+}
+
+/** What `read` answers: at once, and again after each change to one of the `tables`. */
+async function* readAgain<Answer>({
+	tables,
+	signal,
+	read
+}: {
+	tables: readonly Watched<Answer>[];
+	signal: AbortSignal;
+	read: () => Promise<Answer>;
+}) {
+	let answer: Answer | undefined;
+	let changed = true;
+	let wake: (() => void) | undefined;
+	const stop = instanceSignals.listen('tableChanged', (change) => {
+		if (!tables.some((watched) => concerns({ watched, change, answer }))) return;
+		changed = true;
+		wake?.();
+	});
+	signal.addEventListener('abort', () => wake?.());
+	try {
+		while (!signal.aborted) {
+			if (!changed) {
+				await new Promise<void>((resolved) => (wake = resolved));
+				await new Promise((resolved) => setTimeout(resolved, LIVE_DEBOUNCE_MS));
+				continue;
+			}
+			changed = false;
+			// until it is there, any change may be one the answer misses
+			answer = undefined;
+			answer = await read();
+			yield answer;
+		}
+	} finally {
+		stop();
+	}
+}
 
 /**
  * Adds a query field with a resolver of its own and its subscription twin, which reads again
@@ -186,48 +247,73 @@ const LIVE_DEBOUNCE_MS = 50;
  *
  * Each run gets a context of its own: the caller may have lost what they had a moment ago.
  */
-export function liveQueryField(tables: readonly Watched[]): typeof r.queryField {
-	const concerns = ({ table, action }: { table: string; action: TableAction }) =>
-		tables.some((watched) =>
-			typeof watched === 'string'
-				? watched === table
-				: watched.table === table && watched.on.includes(action)
-		);
+export function liveQueryField<Answer>(tables: readonly Watched<Answer>[]): typeof r.queryField {
 	return (name, config) => {
 		const { resolve, ...field } = prepared(config);
 		r.queryField(name, { ...field, resolve });
 		const twin = {
 			...field,
-			subscribe: async function* ({
-				signal,
-				...params
-			}: Parameters<typeof resolve>[0] & { signal: AbortSignal }) {
-				let changed = true;
-				let wake: (() => void) | undefined;
-				const stop = instanceSignals.listen('tableChanged', (change) => {
-					if (!concerns(change)) return;
-					changed = true;
-					wake?.();
-				});
-				signal.addEventListener('abort', () => wake?.());
-				try {
-					while (!signal.aborted) {
-						if (!changed) {
-							await new Promise<void>((resolved) => (wake = resolved));
-							await new Promise((resolved) => setTimeout(resolved, LIVE_DEBOUNCE_MS));
-							continue;
-						}
-						changed = false;
-						const context = apiContext(params.context.event);
-						yield await resolve({ ...params, context });
-					}
-				} finally {
-					stop();
-				}
-			}
+			subscribe: ({ signal, ...params }: Parameters<typeof resolve>[0] & { signal: AbortSignal }) =>
+				readAgain({
+					tables,
+					signal,
+					// TYPE-SAFETY-EXCEPTION: `among` reads what this field's own resolver answers
+					read: async () =>
+						(await resolve({ ...params, context: apiContext(params.context.event) })) as Answer
+				})
 		};
 		// TYPE-SAFETY-EXCEPTION: the field's own answers, whose type rumble words differently for a
 		// query and a subscription
 		r.subscriptionField(name, twin as never);
 	};
 }
+
+type AnsweredError = NonNullable<Awaited<ReturnType<typeof r.execute>>['errors']>[number];
+
+/** The refusal an operation answered, to be answered again. */
+const refusalOf = ({ message, extensions }: AnsweredError) =>
+	// TYPE-SAFETY-EXCEPTION: rumble's own answer, whose extensions are what its errors carry
+	new RumbleError(message, extensions as ConstructorParameters<typeof RumbleError>[1]);
+
+const pluralOf = (table: string) =>
+	table.endsWith('y') ? `${table.slice(0, -1)}ies` : `${table}s`;
+
+/**
+ * Adds a table's count query (`papersCount(where)`) and its subscription twin, which rumble has for
+ * its lists only: `client.subscribe.papersCount(…)` counts again whenever rows come or go, by asking
+ * the query itself, so both know the same filters and rules. A write moving a row into or out of what
+ * is counted publishes `created()` or `removed()` as well.
+ */
+export const implementCount = ({ table }: { table: Table }) => {
+	r.implementCount({ table });
+	const name = `${pluralOf(table)}Count`;
+	const filterType = `${table.charAt(0).toUpperCase()}${table.slice(1)}WhereInputArgument`;
+	const query = `query ($where: ${filterType}) { ${name}(where: $where) }`;
+	const twin = {
+		type: 'Int',
+		args: { where: { type: filterType, nullable: true } },
+		subscribe: ({
+			args,
+			context,
+			signal
+		}: {
+			args: { where?: object | null };
+			context: ApiContext;
+			signal: AbortSignal;
+		}) =>
+			readAgain({
+				tables: [{ table, on: ['created', 'removed'] }],
+				signal,
+				read: async () => {
+					const { data, errors } = await r.execute(
+						{ query, variables: { where: args.where } },
+						apiContext(context.event)
+					);
+					if (errors?.[0]) throw refusalOf(errors[0]);
+					return data?.[name];
+				}
+			})
+	};
+	// TYPE-SAFETY-EXCEPTION: rumble's types know the filter types of its own queries only
+	r.subscriptionField(name, twin as never);
+};

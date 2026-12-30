@@ -18,6 +18,6 @@ export const subscriber = redisClient();
  */
 export const instanceSignals = createSignals<{
 	linkSyncRequested: { at: string };
-	tableChanged: { table: string; action: TableAction };
+	tableChanged: { table: string; action: TableAction; ids?: readonly string[] };
 	writtenOutside: { table: string; ids?: readonly string[] };
 }>({ publisher, subscriber, channel: 'delegator_signals' });

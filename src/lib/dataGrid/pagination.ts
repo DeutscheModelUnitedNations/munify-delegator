@@ -36,3 +36,16 @@ export function pageRange({
 	const first = pageIndex * pageSize;
 	return { from: shown === 0 ? 0 : first + 1, to: first + shown };
 }
+
+/** The page to show (from zero): the one asked for, or the last one once rows were removed. */
+export function currentPage({
+	wanted,
+	total,
+	pageSize
+}: {
+	wanted: number;
+	total: number;
+	pageSize: number;
+}) {
+	return Math.min(Math.max(0, wanted), pageCount({ total, pageSize }) - 1);
+}

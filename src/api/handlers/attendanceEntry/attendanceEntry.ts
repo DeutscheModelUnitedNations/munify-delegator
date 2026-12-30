@@ -4,6 +4,7 @@ import {
 	mutationField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType,
 	databaseEnum,
 	type ApiContext
@@ -72,6 +73,7 @@ const accessCardSchema = z
 	.nullish();
 
 implementQuery({ table: 'attendanceEntry' });
+implementCount({ table: 'attendanceEntry' });
 
 const EntranceSummaryRef = objectType('EntranceSummary', {
 	description: "The conference's entrance on one day, as counts.",

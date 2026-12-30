@@ -1,4 +1,4 @@
-import { mutationField, implementObject, implementQuery } from '#api/rumble';
+import { mutationField, implementObject, implementQuery, implementCount } from '#api/rumble';
 import { refreshSchoolSuggestions } from './schoolSuggestions';
 import {
 	assertCanAnalyzeSchoolSuggestions,
@@ -14,6 +14,7 @@ registerSchoolSuggestionAbilities();
 implementObject({ table: 'schoolSuggestion' });
 implementObject({ table: 'schoolSuggestionVariant' });
 implementQuery({ table: 'schoolSuggestion' });
+implementCount({ table: 'schoolSuggestion' });
 
 mutationField('analyzeSchoolSuggestions', {
 	description:
@@ -45,6 +46,8 @@ mutationField('dismissSchoolSuggestion', {
 			values: { dismissed: true }
 		});
 		schoolSuggestionPubsub.updated(args.id);
+		// it leaves the open ones, whose count only hears of rows coming and going
+		schoolSuggestionPubsub.removed();
 		return true;
 	}
 });

@@ -4,6 +4,7 @@ import {
 	mutationField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType
 } from '#api/rumble';
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
@@ -56,6 +57,7 @@ const ConferenceSupervisorRef = implementObject({
 	})
 });
 implementQuery({ table: 'conferenceSupervisor' });
+implementCount({ table: 'conferenceSupervisor' });
 
 queryField('supervisorSignupOpen', {
 	description:

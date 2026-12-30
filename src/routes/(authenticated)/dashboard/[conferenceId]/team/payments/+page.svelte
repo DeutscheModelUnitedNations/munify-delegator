@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { client } from '#lib/api/rumbleClient/client';
-	import { asCount } from '#lib/api/queryHelpers';
+	import { liveCount } from '#lib/api/liveCount';
 	import { m } from '#lib/paraglide/messages';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
 	import type { PageProps } from './$types';
@@ -21,14 +21,16 @@
 
 	const [conference, autoConfirmed] = await Promise.all([
 		client.subscribe.conference({ __args: { id: conferenceId }, currency: true }),
-		client.query.bankTransfersCount({
-			__args: {
-				where: {
-					result: { eq: 'RECEIVED' },
-					paymentTransaction: { conference: { id: { eq: conferenceId } } }
+		liveCount(
+			client.subscribe.bankTransfersCount({
+				__args: {
+					where: {
+						result: { eq: 'RECEIVED' },
+						paymentTransaction: { conference: { id: { eq: conferenceId } } }
+					}
 				}
-			}
-		})
+			})
+		)
 	]);
 
 	let autoCollapsed = $state(true);
@@ -55,7 +57,7 @@
 		tourAnchor="team.payments.auto"
 	>
 		{#snippet headerAction()}
-			<span class="badge badge-soft badge-success">{asCount(autoConfirmed)}</span>
+			<span class="badge badge-soft badge-success">{autoConfirmed.current}</span>
 		{/snippet}
 		{#if !autoCollapsed}
 			<AutoConfirmed {conferenceId} currency={conference.currency ?? 'EUR'} />

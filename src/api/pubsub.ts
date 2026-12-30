@@ -38,7 +38,7 @@ function pubsub({ table }: { table: Table }) {
 	const announce = ({ action, ids }: { action: TableAction; ids?: readonly string[] }) => {
 		if (engine) tellEngine({ table, ids });
 		else instanceSignals.publish('writtenOutside', { table, ids });
-		instanceSignals.publish('tableChanged', { table, action });
+		instanceSignals.publish('tableChanged', { table, action, ids });
 	};
 	return {
 		/** Rows were added; without their ids every live query reading the table looks again. */

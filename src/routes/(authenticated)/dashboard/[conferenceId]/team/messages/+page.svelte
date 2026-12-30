@@ -27,7 +27,7 @@
 	});
 
 	const me = await getCurrentUser();
-	const [conference, chats, sources] = $derived(
+	const [conference, readChats, sources] = $derived(
 		await Promise.all([
 			client.subscribe.conference({
 				__args: { id: conferenceId },
@@ -38,6 +38,7 @@
 			fetchTeamInboxes({ conferenceId, userId: me.sub })
 		])
 	);
+	const chats = $derived(readChats());
 	const team = $derived(teamInboxesOf(sources));
 	const cares = $derived(team.cares);
 	const reports = $derived(

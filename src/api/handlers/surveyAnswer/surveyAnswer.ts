@@ -1,4 +1,4 @@
-import { mutationField, implementObject, implementQuery } from '#api/rumble';
+import { mutationField, implementObject, implementQuery, implementCount } from '#api/rumble';
 import {
 	distributeUnansweredSurvey,
 	upsertSurveyAnswer,
@@ -16,6 +16,7 @@ registerSurveyAnswerAbilities();
 
 const SurveyAnswerRef = implementObject({ table: 'surveyAnswer' });
 implementQuery({ table: 'surveyAnswer' });
+implementCount({ table: 'surveyAnswer' });
 
 // There is no separate create: the first answer to a question and every later change to it are
 // the same action from the participant's side.

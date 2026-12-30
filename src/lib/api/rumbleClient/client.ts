@@ -2098,6 +2098,28 @@ export type ChatContact = {
 };
 
 /**
+ * What waits in the caller's chats of a conference, counted over all of them however many there are.
+ */
+export type ChatCounts = {
+  /**
+   * Unread messages in all chats the caller takes part in or answers.
+   */
+  unread: Int,
+  /**
+   * Those of them in the inboxes and groups the caller answers for the team.
+   */
+  unreadInTeam: Int,
+  /**
+   * Chats between participants the caller only reads because they were reported.
+   */
+  reported: Int,
+  /**
+   * The two chats holding something unread that were written in last.
+   */
+  latestUnreadChatIds: ID[]
+};
+
+/**
  * The group of a committee or custom role the caller is in, as a participant seated there or for the team.
  */
 export type ChatGroupOption = {
@@ -11065,17 +11087,56 @@ export type Query = {
   waitingListEntry: (p: {
     id: ID
   }) => WaitingListEntry,
+  announcementsCount: (p?: {
+    where?: AnnouncementWhereInputArgument | null | undefined
+  }) => Int,
   assignmentReviewsCount: (p?: {
     where?: AssignmentReviewWhereInputArgument | null | undefined
+  }) => Int,
+  attendanceEntriesCount: (p?: {
+    where?: AttendanceEntryWhereInputArgument | null | undefined
   }) => Int,
   bankTransfersCount: (p?: {
     where?: BankTransferWhereInputArgument | null | undefined
   }) => Int,
+  committeeAgendaItemsCount: (p?: {
+    where?: CommitteeAgendaItemWhereInputArgument | null | undefined
+  }) => Int,
+  chatsCount: (p?: {
+    where?: ChatWhereInputArgument | null | undefined
+  }) => Int,
+  conferenceParticipantsCount: (p?: {
+    where?: ConferenceParticipantWhereInputArgument | null | undefined
+  }) => Int,
+  conferenceSupervisorsCount: (p?: {
+    where?: ConferenceSupervisorWhereInputArgument | null | undefined
+  }) => Int,
   delegationsCount: (p?: {
     where?: DelegationWhereInputArgument | null | undefined
   }) => Int,
+  delegationMembersCount: (p?: {
+    where?: DelegationMemberWhereInputArgument | null | undefined
+  }) => Int,
+  emailLogsCount: (p?: {
+    where?: EmailLogWhereInputArgument | null | undefined
+  }) => Int,
   papersCount: (p?: {
     where?: PaperWhereInputArgument | null | undefined
+  }) => Int,
+  possibleDuplicatesCount: (p?: {
+    where?: PossibleDuplicateWhereInputArgument | null | undefined
+  }) => Int,
+  schoolSuggestionsCount: (p?: {
+    where?: SchoolSuggestionWhereInputArgument | null | undefined
+  }) => Int,
+  mcpAuditEntriesCount: (p?: {
+    where?: McpAuditEntryWhereInputArgument | null | undefined
+  }) => Int,
+  singleParticipantsCount: (p?: {
+    where?: SingleParticipantWhereInputArgument | null | undefined
+  }) => Int,
+  surveyAnswersCount: (p?: {
+    where?: SurveyAnswerWhereInputArgument | null | undefined
   }) => Int,
   teamMembersCount: (p?: {
     where?: TeamMemberWhereInputArgument | null | undefined
@@ -11147,6 +11208,12 @@ export type Query = {
   collectiveGroups: (p: {
     conferenceId: ID
   }) => CollectiveGroup[],
+  /**
+   * How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care. All zero for a visitor who is not logged in.
+   */
+  chatCounts: (p: {
+    conferenceId: ID
+  }) => ChatCounts,
   /**
    * The conference's seated people, by role, once the roles are released (empty before). For a delegation member or single participant: everybody they can open a direct chat with, while the conference lets participants write each other (`messagingEnabled`; empty otherwise). For a team member answering an inbox: everybody an inbox can write to (`chatInboxes` says which), whatever the switch says. FORBIDDEN for anybody else.
    */
@@ -15568,12 +15635,36 @@ export type Subscription = {
   waitingListEntry: (p: {
     id: ID
   }) => WaitingListEntry,
+  announcementsCount: (p?: {
+    where?: AnnouncementWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The conference's announcements that are out for the caller: published, their time come and not over, with the caller in their audience. Pinned ones first, then the urgent, then the newest. Empty for somebody without a part in the conference, a visitor included.
    */
   announcementFeed: (p: {
     conferenceId: ID
   }) => AnnouncementFeedItem[],
+  assignmentReviewsCount: (p?: {
+    where?: AssignmentReviewWhereInputArgument | null | undefined
+  }) => Int,
+  attendanceEntriesCount: (p?: {
+    where?: AttendanceEntryWhereInputArgument | null | undefined
+  }) => Int,
+  bankTransfersCount: (p?: {
+    where?: BankTransferWhereInputArgument | null | undefined
+  }) => Int,
+  committeeAgendaItemsCount: (p?: {
+    where?: CommitteeAgendaItemWhereInputArgument | null | undefined
+  }) => Int,
+  chatsCount: (p?: {
+    where?: ChatWhereInputArgument | null | undefined
+  }) => Int,
+  /**
+   * How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care. All zero for a visitor who is not logged in.
+   */
+  chatCounts: (p: {
+    conferenceId: ID
+  }) => ChatCounts,
   /**
    * The groups of committees and custom roles of the conference the caller is in: as a participant the one of their committee or custom role, once their seat is released and while the conference opened the groups (`groupChatsEnabled`); for the team the ones of the committees they chair or advise and the custom roles they look after, any time. Open one with `openGroupChat`.
    */
@@ -15593,10 +15684,25 @@ export type Subscription = {
   conferenceFeatureContent: (p: {
     conferenceId: ID
   }) => ConferenceFeatureContent,
+  conferenceParticipantsCount: (p?: {
+    where?: ConferenceParticipantWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The conference series (MUN-SH, MUNBW) by name: guide pages shared beyond one conference reach the conferences of a series.
    */
   conferenceSeriesList: () => ConferenceSeries[],
+  conferenceSupervisorsCount: (p?: {
+    where?: ConferenceSupervisorWhereInputArgument | null | undefined
+  }) => Int,
+  delegationsCount: (p?: {
+    where?: DelegationWhereInputArgument | null | undefined
+  }) => Int,
+  delegationMembersCount: (p?: {
+    where?: DelegationMemberWhereInputArgument | null | undefined
+  }) => Int,
+  emailLogsCount: (p?: {
+    where?: EmailLogWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The guide pages reaching a conference, drafts and published (their draft's or their published scope reaches it), by title. `editGuide` (project management, content lead) in the conference (FORBIDDEN otherwise).
    */
@@ -15677,6 +15783,9 @@ export type Subscription = {
    * How changes on the papers the caller reviewed reach them (`ReviewedPaperSetting`). FORBIDDEN for an AI assistant.
    */
   myReviewedPaperSetting: () => ReviewedPaperSetting,
+  papersCount: (p?: {
+    where?: PaperWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The papers of a conference the caller sent a review on: first those waiting for a follow-up review (the authors handed in a version after the caller's last review and nobody has reviewed it yet), the longest waiting first, then the others, the most recently reviewed first. For the paper team only (FORBIDDEN otherwise).
    */
@@ -15711,10 +15820,19 @@ export type Subscription = {
   personalDataExports: (p: {
     userId: ID
   }) => PersonalDataExport[],
+  possibleDuplicatesCount: (p?: {
+    where?: PossibleDuplicateWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The caller's own snippets, by name. To an AI assistant only those the person lets AI assistants read (`aiReadable`), and only in a conference where they review papers.
    */
   myReviewerSnippets: () => ReviewerSnippet[],
+  schoolSuggestionsCount: (p?: {
+    where?: SchoolSuggestionWhereInputArgument | null | undefined
+  }) => Int,
+  mcpAuditEntriesCount: (p?: {
+    where?: McpAuditEntryWhereInputArgument | null | undefined
+  }) => Int,
   /**
    * The conferences the caller's AI assistant is about, newest first: those they are on the team of, every one for a system admin. Empty for somebody on no team; FORBIDDEN for an AI assistant (it has `whoami`).
    */
@@ -15726,7 +15844,19 @@ export type Subscription = {
   /**
    * The pages the caller's scanners delivered that could not be kept as anybody's scan (no code read, a code of another conference, a person not taking part, unreadable), so they see what went wrong. Each is removed after 30 days, or once dismissed.
    */
-  myUnassignedScans: () => MyUnassignedScans
+  myUnassignedScans: () => MyUnassignedScans,
+  singleParticipantsCount: (p?: {
+    where?: SingleParticipantWhereInputArgument | null | undefined
+  }) => Int,
+  surveyAnswersCount: (p?: {
+    where?: SurveyAnswerWhereInputArgument | null | undefined
+  }) => Int,
+  teamMembersCount: (p?: {
+    where?: TeamMemberWhereInputArgument | null | undefined
+  }) => Int,
+  waitingListEntriesCount: (p?: {
+    where?: WaitingListEntryWhereInputArgument | null | undefined
+  }) => Int
 };
 
 export type SurveyAnswer = {
@@ -17035,6 +17165,7 @@ export const defaultOptions: ConstructorParameters<typeof UrqlClient>[0] = {
         ChasePresence: () => null,
         ChasePresenceParticipant: () => null,
         ChatContact: () => null,
+        ChatCounts: () => null,
         ChatGroupOption: () => null,
         ChatInboxOption: () => null,
         ChatPerson: () => null,

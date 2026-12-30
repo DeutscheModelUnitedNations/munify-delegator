@@ -249,6 +249,7 @@ const FIELDS: Record<string, TypeClassification> = {
 		],
 		redacted: ['lastMessagePreview', 'trustedPersonName', 'teamStatusByName']
 	},
+	ChatCounts: { visible: ['unread', 'unreadInTeam', 'reported', 'latestUnreadChatIds'] },
 	ChatContact: {
 		visible: [
 			'participantId',
@@ -1475,19 +1476,32 @@ const FIELDS: Record<string, TypeClassification> = {
 	// --- Root fields returning plain values -----------------------------------------------------
 	Query: {
 		visible: [
+			'announcementsCount',
 			'assignmentReviewsCount',
+			'attendanceEntriesCount',
 			'bankTransfersCount',
-			'certificateHoldersCount',
 			'canImpersonateUser',
 			'canManageAccount',
 			'canUpdateSchool',
+			'certificateHoldersCount',
+			'chatsCount',
+			'committeeAgendaItemsCount',
+			'conferenceParticipantsCount',
+			'conferenceSupervisorsCount',
+			'delegationMembersCount',
 			'delegationsCount',
+			'emailLogsCount',
 			'logoutUrl',
+			'mcpAuditEntriesCount',
 			'mcpServerUrl',
 			'myOIDCRoles',
 			'mySlackConnection',
 			'papersCount',
+			'possibleDuplicatesCount',
+			'schoolSuggestionsCount',
+			'singleParticipantsCount',
 			'supervisorSignupOpen',
+			'surveyAnswersCount',
 			'teamMembersCount',
 			'waitingListEntriesCount'
 		]

@@ -2,6 +2,7 @@ import {
 	mutationField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType,
 	databaseEnum
 } from '#api/rumble';
@@ -55,6 +56,7 @@ const PossibleDuplicateRef = implementObject({
 	})
 });
 implementQuery({ table: 'possibleDuplicate' });
+implementCount({ table: 'possibleDuplicate' });
 
 mutationField('scanPossibleDuplicates', {
 	description:

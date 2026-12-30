@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { fetchAllRows, type PageArgs } from '#lib/api/allRows';
+	import { liveCount } from '#lib/api/liveCount';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
@@ -6,12 +8,10 @@
 	import { genericPromiseToastMessages, errorToastMessage } from '#lib/utils/toast';
 	import { toast } from 'svelte-sonner';
 	import { onDestroy } from 'svelte';
+	import PagedList from '#lib/components/table/PagedList.svelte';
 	import { fullName } from './attendanceSession';
 	import { downloadCSV } from '#lib/utils/downloadHelpers';
 	import {
-		allPages,
-		SESSION_EXPORT_PAGE,
-		SESSION_PEOPLE_PAGE,
 		sessionPeopleCsvHeader,
 		sessionPeopleCsvRow,
 		sessionPeopleWhere,
@@ -40,29 +40,21 @@
 	let typed = $state('');
 	/** The search as asked for, a moment after the last keystroke. */
 	let search = $state('');
-	let limit = $state(SESSION_PEOPLE_PAGE);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	function onInput(value: string) {
 		typed = value;
 		clearTimeout(timer);
-		timer = setTimeout(() => {
-			search = value;
-			limit = SESSION_PEOPLE_PAGE;
-		}, 250);
+		timer = setTimeout(() => (search = value), 250);
 	}
 
 	onDestroy(() => clearTimeout(timer));
 
-	// One row more than shown tells whether there are more
-	const entries = $derived(
-		await client.subscribe.attendanceEntries({
-			__args: {
-				where: sessionPeopleWhere({ sessionId: id, search }),
-				orderBy: { timestamp: 'desc' },
-				limit: limit + 1
-			},
-			id: true,
+	const where = $derived(sessionPeopleWhere({ sessionId: id, search }));
+
+	const fetchPage = (page: PageArgs) =>
+		client.subscribe.attendanceEntries({
+			__args: { where, orderBy: { timestamp: 'desc', id: 'desc' }, ...page },
 			timestamp: true,
 			checkPassed: true,
 			conferenceParticipant: {
@@ -70,10 +62,15 @@
 				user: { id: true, givenName: true, familyName: true }
 			},
 			recordedBy: { givenName: true, familyName: true }
-		})
+		});
+	type Entry = Awaited<ReturnType<typeof fetchPage>>[number];
+
+	/** All scans of the session, whatever is searched for: what the export would hold */
+	const scanned = $derived(
+		await liveCount(
+			client.subscribe.attendanceEntriesCount({ __args: { where: { sessionId: { eq: id } } } })
+		)
 	);
-	const shown = $derived(entries.slice(0, limit));
-	const hasMore = $derived(entries.length > limit);
 
 	let removing = $state<string>();
 
@@ -109,13 +106,12 @@
 	async function exportScans() {
 		exporting = true;
 		try {
-			const scans: ExportedScan[] = await allPages((offset) =>
+			const scans: ExportedScan[] = await fetchAllRows((page) =>
 				client.query.attendanceEntries({
 					__args: {
 						where: { sessionId: { eq: id } },
 						orderBy: { timestamp: 'asc', id: 'asc' },
-						limit: SESSION_EXPORT_PAGE,
-						offset
+						...page
 					},
 					timestamp: true,
 					checkPassed: true,
@@ -142,7 +138,7 @@
 		date.toLocaleString(getLocale(), { dateStyle: 'short', timeStyle: 'short' });
 </script>
 
-{#snippet personRow(entry: (typeof shown)[number])}
+{#snippet personRow(entry: Entry)}
 	{@const user = entry.conferenceParticipant.user}
 	{@const name = fullName(user) || user.id}
 	<li class="bg-base-100 rounded-field flex items-center gap-3 px-3 py-2">
@@ -197,7 +193,7 @@
 		</label>
 		<button
 			class="btn btn-soft btn-sm shrink-0"
-			disabled={exporting || shown.length === 0}
+			disabled={exporting || scanned.current === 0}
 			onclick={exportScans}
 			aria-label={m.exportCsv()}
 			title={m.exportCsv()}
@@ -211,23 +207,22 @@
 		</button>
 	</div>
 
-	{#if shown.length === 0}
-		<p class="px-1 text-sm text-base-content/60">
-			{search.trim() ? m.sessionPeopleNoMatch() : m.sessionPeopleEmpty()}
-		</p>
-	{:else}
-		<ul class="flex max-h-96 flex-col gap-1 overflow-y-auto">
-			{#each shown as entry (entry.id)}
-				{@render personRow(entry)}
-			{/each}
-		</ul>
-		{#if hasMore}
-			<button
-				class="btn btn-ghost btn-sm self-center"
-				onclick={() => (limit += SESSION_PEOPLE_PAGE)}
-			>
-				{m.showMore()}
-			</button>
-		{/if}
-	{/if}
+	<PagedList
+		count={() => client.subscribe.attendanceEntriesCount({ __args: { where } })}
+		page={fetchPage}
+		filter={search}
+	>
+		{#snippet children(entries)}
+			<ul class="flex max-h-96 flex-col gap-1 overflow-y-auto">
+				{#each entries as entry (entry.id)}
+					{@render personRow(entry)}
+				{/each}
+			</ul>
+		{/snippet}
+		{#snippet empty()}
+			<p class="px-1 text-sm text-base-content/60">
+				{search.trim() ? m.sessionPeopleNoMatch() : m.sessionPeopleEmpty()}
+			</p>
+		{/snippet}
+	</PagedList>
 </div>

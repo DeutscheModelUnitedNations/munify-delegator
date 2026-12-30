@@ -827,6 +827,18 @@ input), `columns/`, `grouping/` (`GroupLevel` fetches a level's groups, `GroupRo
 `table/` (frame, header cell with sort/filter/resize, row, cell, pager), `views/`. Pure logic in
 `#lib/dataGrid/`, unit tested. `openSoleMatch` opens the one row a link's `?q=` finds.
 
+**Pages.** The total is the engine's count. A page past the end (rows removed, an old `?page=`)
+moves to the last one (`currentPage` in `#lib/dataGrid/pagination`).
+
+### PagedList
+
+`#lib/components/table/PagedList.svelte`: the grid's pager for a plain table or list without search,
+filters or views of its own (email log, AI log, scans of a session, settled payments). `count` is the
+count query, `page` the live query of one page (`{ limit, offset }` go into `__args`, with an
+`orderBy` ending in `id`), `pageSize` (50), `filter` (a text; another value starts at page one),
+snippets `children(rows)` and `empty`. What a page's rows need on top is fetched by a component inside
+`children` (`AiAuditTable`, `AutoConfirmedTable`). Lists never carry a fixed cap or a "show more".
+
 ### Other display components
 
 - **`QrCode`**: `data`, `conferenceId`, optional `emblem`, `label`. Every QR code goes through it

@@ -4,6 +4,7 @@
 	import PageRows from '../table/PageRows.svelte';
 	import { pageRequest } from '../pageRequest';
 	import { readPage } from '../readPage';
+	import { currentPage } from '#lib/dataGrid/pagination';
 
 	/**
 	 * The rows of one innermost group, a page at a time with a pager of its own. Each group fetches
@@ -17,6 +18,13 @@
 	const read = $derived(await source.page(request));
 	// read here, not in the fetch, so the rows follow the live queries behind them
 	const page = $derived(readPage(read));
+
+	// rows removed meanwhile can leave the page past the end; the last one is shown then
+	const reachable = $derived(currentPage({ wanted: pageIndex, total: page.total, pageSize }));
+	$effect(() => {
+		// no rows at all may also be a page still being read (see `readPage`)
+		if (page.total > 0 && reachable !== pageIndex) pageIndex = reachable;
+	});
 </script>
 
 <PageRows {grid} rows={page.rows} {...rows} />

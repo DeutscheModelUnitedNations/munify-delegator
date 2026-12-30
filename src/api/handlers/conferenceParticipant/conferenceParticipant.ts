@@ -3,6 +3,7 @@ import {
 	mutationField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType,
 	databaseEnum
 } from '#api/rumble';
@@ -58,6 +59,7 @@ const BulkStatusUpdateResult = objectType('UpdateAllConferenceParticipantsRespon
 	}
 });
 implementQuery({ table: 'conferenceParticipant' });
+implementCount({ table: 'conferenceParticipant' });
 
 const administrativeStatusEnum = databaseEnum('administrativeStatus');
 const mediaConsentStatusEnum = databaseEnum('mediaConsentStatus');

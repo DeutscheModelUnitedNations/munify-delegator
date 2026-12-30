@@ -1,5 +1,5 @@
 import { validated } from '#api/services/argSchemas';
-import { mutationField, implementObject, implementQuery } from '#api/rumble';
+import { mutationField, implementObject, implementQuery, implementCount } from '#api/rumble';
 import { applicationFormSchema } from '#lib/schemata/applicationForm';
 import { applicationArgs, applicationArgSchemas } from '#api/services/registration/applicationArgs';
 import {
@@ -38,6 +38,7 @@ const SingleParticipantRef = implementObject({
 	})
 });
 implementQuery({ table: 'singleParticipant' });
+implementCount({ table: 'singleParticipant' });
 mutationField('createSingleParticipant', {
 	description:
 		'Registers the caller as a single participant applying for a custom role, with their own school. An existing registration in the conference that is not sent in yet is updated instead. CONFLICT outside the registration window (for a new one), when already sent in, or when the caller takes part in the conference otherwise.',

@@ -288,9 +288,3 @@ export function matchesSearch({ haystack, search }: { haystack: string; search: 
 		.filter(Boolean)
 		.every((word) => haystack.includes(word));
 }
-
-/** The chats holding something unread, and how many messages that is in all. */
-export function unreadChats<C extends { unreadCount: number }>(chats: readonly C[]) {
-	const unread = chats.filter((chat) => chat.unreadCount > 0);
-	return { unread, total: unread.reduce((sum, chat) => sum + chat.unreadCount, 0) };
-}

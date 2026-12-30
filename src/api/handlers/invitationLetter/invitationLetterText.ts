@@ -90,7 +90,8 @@ export type LetterText = {
 	subject: string;
 	salutation: string;
 	confirmation: string;
-	table: { headers: [string, string, string]; rows: [string, string, string][] };
+	/** Every row has one cell per header; the role column is only there when somebody has a role */
+	table: { headers: string[]; rows: string[][] };
 	paragraphs: string[];
 	closing: string;
 	signerLines: string[];
@@ -305,6 +306,27 @@ function orderedPeople(facts: LetterFacts) {
 	});
 }
 
+/**
+ * The people with birthday and role. Before the assignment is released nobody may have a role to
+ * name; the column would stand empty then and is left out.
+ */
+function peopleTable(facts: LetterFacts): LetterText['table'] {
+	const people = orderedPeople(facts);
+	const withRoles = people.some((person) => person.role?.trim());
+	return {
+		headers: [
+			m.invitationLetterPdfName(),
+			m.invitationLetterPdfBirthday(),
+			...(withRoles ? [m.invitationLetterPdfRole()] : [])
+		],
+		rows: people.map((person) => [
+			fullName(person),
+			person.birthday ? birthday(person.birthday) : '',
+			...(withRoles ? [person.role ?? ''] : [])
+		])
+	};
+}
+
 /** Everything the letter says, worded in the current locale. */
 export function letterText(facts: LetterFacts): LetterText {
 	const { conference, signer } = facts;
@@ -331,18 +353,7 @@ export function letterText(facts: LetterFacts): LetterText {
 		subject: SUBJECTS[facts.kind]({ conference: conference.title }),
 		salutation: salutationOf({ kind: facts.kind, recipient: facts.recipient }),
 		confirmation: confirmationOf(facts),
-		table: {
-			headers: [
-				m.invitationLetterPdfName(),
-				m.invitationLetterPdfBirthday(),
-				m.invitationLetterPdfRole()
-			],
-			rows: orderedPeople(facts).map((person) => [
-				fullName(person),
-				person.birthday ? birthday(person.birthday) : '',
-				person.role ?? ''
-			])
-		},
+		table: peopleTable(facts),
 		paragraphs: facts.body?.trim()
 			? fillLetterBody({ body: facts.body, values: placeholderValues(facts) })
 			: generatedParagraphs(facts),

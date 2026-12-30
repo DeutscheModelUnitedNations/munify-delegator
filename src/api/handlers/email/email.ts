@@ -4,6 +4,7 @@ import {
 	mutationField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType,
 	databaseEnum
 } from '#api/rumble';
@@ -48,6 +49,7 @@ implementObject({ table: 'conferenceEmailFooter' });
 implementQuery({ table: 'conferenceEmailFooter' });
 implementObject({ table: 'emailLog' });
 implementQuery({ table: 'emailLog' });
+implementCount({ table: 'emailLog' });
 
 const EmailPreview = objectType('EmailPreview', { fields: { subject: 'String', html: 'String' } });
 

@@ -1,3 +1,4 @@
+import { db } from '#api/db/db';
 import { validated } from '#api/services/argSchemas';
 import {
 	queryField,
@@ -10,7 +11,7 @@ import {
 	databaseEnum,
 	type ApiContext
 } from '#api/rumble';
-import { callerUserId, deleteIfAllowed } from '#api/services/authHelper/utils';
+import { allowed, callerUserId, deleteIfAllowed } from '#api/services/authHelper/utils';
 import {
 	announcePaperRemoved,
 	authorConferenceNumbers,
@@ -79,12 +80,29 @@ const paperTypeEnum = databaseEnum('paperType');
 const paperStatusEnum = databaseEnum('paperStatus');
 
 /**
- * The submitted papers of a conference matching `where`; `ctx.guarded` answers those of them the
- * caller may read.
+ * The ids of the submitted papers of a conference matching `where`, as far as the caller may read
+ * them: all of them, where `ctx.guarded` stops at the default limit.
  */
-const submittedPapersOf = ({ conferenceId, where }: { conferenceId: string; where?: object }) => ({
-	where: { delegation: { conferenceId }, status: { ne: 'DRAFT' as const }, ...where }
-});
+const readableSubmittedPapers = async ({
+	ctx,
+	conferenceId,
+	where
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	where: object;
+}) => {
+	const papers = await db.query.paper.findMany({
+		where: await allowed({
+			ctx,
+			table: 'paper',
+			action: 'read',
+			where: { delegation: { conferenceId }, status: { ne: 'DRAFT' as const }, ...where }
+		}),
+		columns: { id: true }
+	});
+	return papers.map(({ id }) => id);
+};
 
 mutationField('createPaper', {
 	description:
@@ -184,12 +202,11 @@ queryField('findIntroductionPapers', {
 	resolve: async ({ args, context: ctx }) => {
 		await assertCanReadConferencePapers({ ctx, conferenceId: args.conferenceId });
 
-		return ctx.guarded.paper.findMany(
-			submittedPapersOf({
-				conferenceId: args.conferenceId,
-				where: { agendaItemId: { isNull: true } }
-			})
-		);
+		return readableSubmittedPapers({
+			ctx,
+			conferenceId: args.conferenceId,
+			where: { agendaItemId: { isNull: true } }
+		});
 	}
 });
 
@@ -201,12 +218,11 @@ queryField('findSupervisedPapers', {
 	resolve: async ({ args, context: ctx }) => {
 		ctx.mustBeLoggedIn();
 
-		return ctx.guarded.paper.findMany(
-			submittedPapersOf({
-				conferenceId: args.conferenceId,
-				where: await paperOfSupervisedDelegation(ctx)
-			})
-		);
+		return readableSubmittedPapers({
+			ctx,
+			conferenceId: args.conferenceId,
+			where: await paperOfSupervisedDelegation(ctx)
+		});
 	}
 });
 
@@ -217,12 +233,11 @@ queryField('findAgendaItemPapers', {
 	args: { conferenceId: 'ID' },
 	resolve: async ({ args, context: ctx }) => {
 		await assertCanReadConferencePapers({ ctx, conferenceId: args.conferenceId });
-		return ctx.guarded.paper.findMany(
-			submittedPapersOf({
-				conferenceId: args.conferenceId,
-				where: { agendaItemId: { isNotNull: true } }
-			})
-		);
+		return readableSubmittedPapers({
+			ctx,
+			conferenceId: args.conferenceId,
+			where: { agendaItemId: { isNotNull: true } }
+		});
 	}
 });
 

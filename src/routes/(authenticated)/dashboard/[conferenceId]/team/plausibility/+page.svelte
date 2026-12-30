@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { fetchAllLive } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import formatNames from '#lib/helpers/formatNames';
@@ -34,9 +35,10 @@
 			)
 		);
 	}
+	const openPairs = { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' as const } };
 	const accountName = { givenName: true, familyName: true } as const;
 
-	const [plausibility, duplicates, limits] = $derived(
+	const [plausibility, readOpenPairs, limits] = $derived(
 		await Promise.all([
 			client.query.conferencePlausibility({
 				__args: { conferenceId },
@@ -46,12 +48,14 @@
 				tooOldUsers: true,
 				tooYoungUsers: true
 			}),
-			client.subscribe.possibleDuplicates({
-				__args: { where: duplicatesOfConference(conferenceId) },
-				id: true,
-				status: true,
-				user: accountName,
-				candidate: accountName
+			fetchAllLive({
+				count: () => client.query.possibleDuplicatesCount({ __args: { where: openPairs } }),
+				page: (page) =>
+					client.subscribe.possibleDuplicates({
+						__args: { where: openPairs, orderBy: { id: 'asc' }, ...page },
+						user: accountName,
+						candidate: accountName
+					})
 			}),
 			client.subscribe.conference({
 				__args: { id: conferenceId },
@@ -122,12 +126,10 @@
 	);
 
 	const duplicateEntries = $derived(
-		duplicates
-			.filter((pair) => pair.status === 'OPEN')
-			.map((pair) => ({
-				id: pair.id,
-				label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
-			}))
+		readOpenPairs().map((pair) => ({
+			id: pair.id,
+			label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
+		}))
 	);
 
 	/** A pair is decided further down, so its entry leads to the pair. */

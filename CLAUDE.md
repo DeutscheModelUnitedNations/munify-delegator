@@ -280,6 +280,21 @@ bun run preview
   After a mutation you normally do nothing — the write publishes and live queries refresh.
   `invalidateAll()` is only for load data (almost none exists). Non-live components re-call their
   fetch; children notify parents via callbacks (`onUpdate`, `onSaved`).
+- **A list query answers at most `defaultLimit` rows (1000, `src/api/rumble.ts`) and says nothing
+  about the rest**, nested lists per parent and `ctx.guarded.….findMany` included. A list that
+  grows with a conference's people never relies on it:
+  - shown: a `DataGrid` with `createServerSource`, or `PagedList` (`#lib/components/table/`) for a
+    plain table or list; both page and count on the server;
+  - needed whole: `fetchAllRows` (once, an export) or `fetchAllLive` (live, to group or sort in the
+    browser), `#lib/api/allRows`, ordered by columns that end in a unique one;
+  - in a resolver working over all rows itself: `db.query` with `where: await allowed({ … })`, which
+    has no limit.
+- **Totals come from the API's count queries** (`implementCount({ table })` from `#api/rumble` in the
+  handler → `client.subscribe.<plural>Count`, whose live half is the app's own), never from a loaded
+  list's `length`. Wrap a live one in `liveCount` (`#lib/api/liveCount`) and read `current` in a
+  derived of its own: awaited bare it is a plain number that never updates. Unread and reported chats:
+  `fetchChatCounts`. A count hears only rows created and removed, so a write moving a row into or out
+  of what is counted (a status, `hidden`) also publishes `created()` / `removed()`.
 - **Live queries survive a dropped stream** (server restart, rolling update): rumble's
   `rumbleExchange` (before `fetchExchange`) subscribes again. Nothing to do in components.
 - **Each component fetches what it renders, nothing more.** Pages fetch only what decides which

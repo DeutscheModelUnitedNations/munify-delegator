@@ -1,5 +1,11 @@
 import { validated } from '#api/services/argSchemas';
-import { mutationField, implementObject, implementQuery, databaseEnum } from '#api/rumble';
+import {
+	mutationField,
+	implementObject,
+	implementQuery,
+	implementCount,
+	databaseEnum
+} from '#api/rumble';
 import {
 	assertCanCreateAgendaItem,
 	assertCanDeleteAgendaItem,
@@ -19,6 +25,7 @@ const CommitteeAgendaItemRef = implementObject({
 	search: { columns: ['title', 'id'] }
 });
 implementQuery({ table: 'committeeAgendaItem' });
+implementCount({ table: 'committeeAgendaItem' });
 
 const reviewHelpStatusEnum = databaseEnum('reviewHelpStatus');
 mutationField('createAgendaItem', {

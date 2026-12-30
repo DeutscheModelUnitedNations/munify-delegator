@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { logger } from '#lib/logger';
 	import { toast } from 'svelte-sonner';
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { downloadCSV } from '#lib/utils/downloadHelpers';
@@ -32,64 +33,80 @@
 	const supervisorNames = { user: { givenName: true, familyName: true } } as const;
 
 	function fetchNationDelegations() {
-		return client.query.delegations({
-			__args: {
-				where: {
-					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: { eq: 'NATION' } }
-				}
-			},
-			id: true,
-			assignedRole: { nation: { alpha3Code: true } },
-			members: {
+		return fetchAllRows((page) =>
+			client.query.delegations({
+				__args: {
+					where: {
+						conferenceId: { eq: conferenceId },
+						assignedRole: { kind: { eq: 'NATION' } }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
 				id: true,
-				user: exportUser,
-				assignedCommittee: { name: true },
-				supervisors: supervisorNames
-			}
-		});
+				assignedRole: { nation: { alpha3Code: true } },
+				members: {
+					id: true,
+					user: exportUser,
+					assignedCommittee: { name: true },
+					supervisors: supervisorNames
+				}
+			})
+		);
 	}
 
 	function fetchNsaDelegations() {
-		return client.query.delegations({
-			__args: {
-				where: {
-					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
-				}
-			},
-			id: true,
-			assignedRole: { name: true },
-			members: { id: true, user: exportUser, supervisors: supervisorNames }
-		});
+		return fetchAllRows((page) =>
+			client.query.delegations({
+				__args: {
+					where: {
+						conferenceId: { eq: conferenceId },
+						assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				assignedRole: { name: true },
+				members: { id: true, user: exportUser, supervisors: supervisorNames }
+			})
+		);
 	}
 
 	function fetchSingleParticipants() {
-		return client.query.singleParticipants({
-			__args: {
-				where: {
-					conference: { id: { eq: conferenceId } },
-					assignedRoleId: { isNotNull: true }
-				}
-			},
-			id: true,
-			user: exportUser,
-			assignedRole: { name: true },
-			supervisors: supervisorNames
-		});
+		return fetchAllRows((page) =>
+			client.query.singleParticipants({
+				__args: {
+					where: {
+						conference: { id: { eq: conferenceId } },
+						assignedRoleId: { isNotNull: true }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				user: exportUser,
+				assignedRole: { name: true },
+				supervisors: supervisorNames
+			})
+		);
 	}
 
 	function fetchAttendingSupervisors() {
-		return client.query.conferenceSupervisors({
-			__args: {
-				where: {
-					conference: { id: { eq: conferenceId } },
-					plansOwnAttendenceAtConference: { eq: true }
-				}
-			},
-			id: true,
-			user: exportUser
-		});
+		return fetchAllRows((page) =>
+			client.query.conferenceSupervisors({
+				__args: {
+					where: {
+						conference: { id: { eq: conferenceId } },
+						plansOwnAttendenceAtConference: { eq: true }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				user: exportUser
+			})
+		);
 	}
 
 	const getParticipantStatusExport = async () => {

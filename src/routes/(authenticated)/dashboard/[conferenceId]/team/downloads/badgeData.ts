@@ -1,3 +1,4 @@
+import { fetchAllRows } from '#lib/api/allRows';
 import { client, type MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import formatNames from '#lib/helpers/formatNames';
@@ -159,17 +160,21 @@ const badgeSource = async (conferenceId: string): Promise<BadgeSource> => ({
 
 /** Every delegate of a nation, in whatever committee (or none yet). */
 async function nationBadgeRows({ conferenceId, startConference }: BadgeSource) {
-	const members = await client.query.delegationMembers({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				delegation: { assignedRole: { kind: { eq: 'NATION' } } }
-			}
-		},
-		user: badgeUser(conferenceId),
-		assignedCommittee: { abbreviation: true },
-		delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
-	});
+	const members = await fetchAllRows((page) =>
+		client.query.delegationMembers({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					delegation: { assignedRole: { kind: { eq: 'NATION' } } }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			assignedCommittee: { abbreviation: true },
+			delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
+		})
+	);
 	return members.flatMap(({ user, assignedCommittee, delegation }) => {
 		const nation = delegation.assignedRole?.nation;
 		if (!nation) return [];
@@ -194,16 +199,20 @@ async function nationBadgeRows({ conferenceId, startConference }: BadgeSource) {
 }
 
 async function nonStateActorBadgeRows({ conferenceId, startConference }: BadgeSource) {
-	const members = await client.query.delegationMembers({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } }
-			}
-		},
-		user: badgeUser(conferenceId),
-		delegation: { assignedRole: { name: true } }
-	});
+	const members = await fetchAllRows((page) =>
+		client.query.delegationMembers({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			delegation: { assignedRole: { name: true } }
+		})
+	);
 	return members.flatMap(({ user, delegation }) =>
 		delegation.assignedRole
 			? [labelBadge({ user, startConference, label: delegation.assignedRole.name ?? '' })]
@@ -212,16 +221,20 @@ async function nonStateActorBadgeRows({ conferenceId, startConference }: BadgeSo
 }
 
 async function singleParticipantBadgeRows({ conferenceId, startConference }: BadgeSource) {
-	const singles = await client.query.singleParticipants({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				assignedRoleId: { isNotNull: true }
-			}
-		},
-		user: badgeUser(conferenceId),
-		assignedRole: { name: true }
-	});
+	const singles = await fetchAllRows((page) =>
+		client.query.singleParticipants({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					assignedRoleId: { isNotNull: true }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			assignedRole: { name: true }
+		})
+	);
 	return singles.flatMap(({ user, assignedRole }) =>
 		assignedRole ? [labelBadge({ user, startConference, label: assignedRole.name ?? '' })] : []
 	);
@@ -229,13 +242,19 @@ async function singleParticipantBadgeRows({ conferenceId, startConference }: Bad
 
 /** Supervisors with at least one student who got a seat; the others have nothing to attend. */
 async function supervisorBadgeRows({ conferenceId, startConference }: BadgeSource) {
-	const supervisors = await client.query.conferenceSupervisors({
-		__args: { where: { conference: { id: { eq: conferenceId } } } },
-		user: badgeUser(conferenceId),
-		plansOwnAttendenceAtConference: true,
-		supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
-		supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
-	});
+	const supervisors = await fetchAllRows((page) =>
+		client.query.conferenceSupervisors({
+			__args: {
+				where: { conference: { id: { eq: conferenceId } } },
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			plansOwnAttendenceAtConference: true,
+			supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
+			supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
+		})
+	);
 	return supervisors
 		.filter(
 			(supervisor) =>

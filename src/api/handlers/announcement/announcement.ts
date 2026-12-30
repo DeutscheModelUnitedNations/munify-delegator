@@ -5,6 +5,7 @@ import {
 	liveQueryField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	inputType,
 	objectType,
 	databaseEnum,
@@ -87,6 +88,7 @@ const AnnouncementRef = implementObject({
 implementObject({ table: 'announcementAudience' });
 implementObject({ table: 'announcementAttachment' });
 implementQuery({ table: 'announcement' });
+implementCount({ table: 'announcement' });
 
 const AudienceInput = inputType('AnnouncementAudienceInput', {
 	description:

@@ -1,5 +1,11 @@
 import { validated } from '#api/services/argSchemas';
-import { mutationField, implementObject, implementQuery, inputType } from '#api/rumble';
+import {
+	mutationField,
+	implementObject,
+	implementQuery,
+	implementCount,
+	inputType
+} from '#api/rumble';
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
 import {
 	assignCommittees,
@@ -24,6 +30,7 @@ registerDelegationMemberAbilities();
 
 const DelegationMemberRef = implementObject({ table: 'delegationMember' });
 implementQuery({ table: 'delegationMember' });
+implementCount({ table: 'delegationMember' });
 
 const CommitteeAssignmentInput = inputType('CommitteeAssignmentInput', {
 	fields: {

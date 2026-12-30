@@ -4,6 +4,7 @@ import {
 	liveQueryField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	objectType,
 	databaseEnum
 } from '#api/rumble';
@@ -20,6 +21,7 @@ registerMcpAuditEntryAbilities();
 
 implementObject({ table: 'mcpAuditEntry' });
 implementQuery({ table: 'mcpAuditEntry' });
+implementCount({ table: 'mcpAuditEntry' });
 
 const teamRoleEnum = databaseEnum('teamRole');
 

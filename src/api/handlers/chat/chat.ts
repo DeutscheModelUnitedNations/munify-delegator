@@ -5,6 +5,7 @@ import {
 	liveQueryField,
 	implementObject,
 	implementQuery,
+	implementCount,
 	enumType,
 	objectType,
 	databaseEnum,
@@ -40,6 +41,7 @@ import {
 	assertTakesPartInChat,
 	assertWritingParticipant,
 	chatSide,
+	chatsReadBy,
 	groupIdsIn,
 	groupChatsReadBy,
 	knowsPeopleOf,
@@ -72,6 +74,9 @@ import {
 	setGroupMessageNotificationEmails,
 	setMessageNotificationEmails,
 	setMessagingSuspended,
+	summarizeChats,
+	type ChatSummaryCounts,
+	tallyChats,
 	unreadCount,
 	personOfParticipant,
 	earlierReportCount,
@@ -481,6 +486,7 @@ const ChatRef = implementObject({
 	})
 });
 implementQuery({ table: 'chat' });
+implementCount({ table: 'chat' });
 
 /** The name of the team member who wrote a message from an inbox; null once the account is gone. */
 async function teamAuthorName(userId: string | null) {
@@ -635,7 +641,53 @@ async function groupsOfCaller({ ctx, conferenceId }: { ctx: ApiContext; conferen
  * What a list of groups and inboxes changes with: the functions handed out, the chats opened and
  * the conference's switches (the groups opening, the seats being released).
  */
-const FUNCTIONS_AND_CHATS = ['teamFunction', 'chat', 'conference'] as const;
+const FUNCTIONS_AND_CHATS = [
+	'teamFunction',
+	{ table: 'chat', on: ['created', 'removed'] },
+	'conference'
+] as const;
+
+const ChatCounts = objectType('ChatCounts', {
+	description:
+		"What waits in the caller's chats of a conference, counted over all of them however many there are.",
+	fields: {
+		unread: {
+			type: 'Int',
+			description: 'Unread messages in all chats the caller takes part in or answers.'
+		},
+		unreadInTeam: {
+			type: 'Int',
+			description: 'Those of them in the inboxes and groups the caller answers for the team.'
+		},
+		reported: {
+			type: 'Int',
+			description: 'Chats between participants the caller only reads because they were reported.'
+		},
+		latestUnreadChatIds: {
+			type: ['ID'],
+			description: 'The two chats holding something unread that were written in last.'
+		}
+	}
+});
+
+// a new message, a chat read or a report settled is announced as a change of the chat
+liveQueryField([
+	...FUNCTIONS_AND_CHATS,
+	{ table: 'chat', on: ['updated'], among: ({ chatIds }: ChatSummaryCounts) => chatIds }
+])('chatCounts', {
+	description:
+		"How much waits in the caller's chats of a conference: unread messages, and chats reported to participant care. All zero for a visitor who is not logged in.",
+	type: ChatCounts,
+	args: { conferenceId: 'ID' },
+	resolve: async ({ args, context: ctx }) => {
+		// the header asks on the public conference pages too, where a visitor has no chats
+		if (!ctx.oidc.user) return tallyChats([]);
+		return summarizeChats({
+			userId: ctx.oidc.user.sub,
+			chats: await chatsReadBy({ ctx, conferenceId: args.conferenceId, written: true })
+		});
+	}
+});
 
 queryField('chatContacts', {
 	description:
