@@ -93,6 +93,11 @@ describe('clientNoiseFilter', () => {
 			networkError: new TypeError('Load failed (delegator.munify.cloud)')
 		});
 		expect(await dropFailedFetches(event, { originalException: lost })).toBe(null);
+		// Chrome's wording, with the host too (#909)
+		const unsent = new CombinedError({
+			networkError: new TypeError('Failed to fetch (delegator.munify.cloud)')
+		});
+		expect(await dropFailedFetches(event, { originalException: unsent })).toBe(null);
 		// the proxy's "Bad Gateway" while a release restarts the app
 		const gateway = new CombinedError({
 			networkError: new SyntaxError('JSON Parse error: Unexpected identifier "Bad"'),
@@ -628,9 +633,15 @@ describe('clientErrorHandler', () => {
 		const { handle, report, warn, release } = setup(false);
 		await handle({ error: new CombinedError({ networkError: new TypeError('Load failed') }) });
 		await handle({ error: new TypeError('Failed to fetch') });
+		// Chrome naming the host, on a page whose queries could not be sent (#909)
+		await handle({
+			error: new CombinedError({
+				networkError: new TypeError('Failed to fetch (delegator.munify.cloud)')
+			})
+		});
 		expect(report).not.toHaveBeenCalled();
 		expect(release).not.toHaveBeenCalled();
-		expect(warn).toHaveBeenCalledTimes(2);
+		expect(warn).toHaveBeenCalledTimes(3);
 	});
 
 	test('only warns about resolver errors the API masked and reported', async () => {
