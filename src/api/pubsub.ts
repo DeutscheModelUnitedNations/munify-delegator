@@ -19,7 +19,7 @@ const tellEngine = ({ table, ids }: { table: Table; ids?: readonly string[] }) =
 /**
  * Sends the announcements of this process through rumble, and those of processes without it. The
  * jobs write through the same services as the API but run no rumble, whose engine would have to be
- * in their image and refuses to announce anything before it has a schema.
+ * in their image.
  */
 export function announceThrough(rumble: Engine) {
 	engine = rumble;

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { RumbleError } from '@m1212e/rumble';
+import { RumbleError } from '@m1212e/rumble/error';
 import { logger } from '#lib/logger';
 import type { GuideDocument } from '#lib/guide/document';
 import { publishedCommitteeText, renderCommitteeText } from './committeeText';

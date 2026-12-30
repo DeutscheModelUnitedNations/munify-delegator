@@ -1,4 +1,4 @@
-import { RumbleError } from '@m1212e/rumble';
+import { RumbleError } from '@m1212e/rumble/error';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { createCounter, createFailureLimiter } from './failureLimit';

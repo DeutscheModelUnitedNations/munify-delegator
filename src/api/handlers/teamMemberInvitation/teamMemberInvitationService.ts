@@ -8,7 +8,7 @@ import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
 import { normalizeEmailAddress } from '@m1212e/rumble';
-import { RumbleError } from '@m1212e/rumble';
+import { RumbleError } from '@m1212e/rumble/error';
 import { whereRows } from '#api/db/whereRows';
 import { isParticipantOrTeamMember } from '#api/services/registration/participation';
 import { apiError, isUniqueViolationOn } from '#api/services/errors';

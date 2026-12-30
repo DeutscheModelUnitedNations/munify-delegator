@@ -1,4 +1,4 @@
-import { RumbleError } from '@m1212e/rumble';
+import { RumbleError } from '@m1212e/rumble/error';
 import { codeNote, type ErrorCode } from '#lib/api/errorCodes';
 import { m } from '#lib/paraglide/messages';
 

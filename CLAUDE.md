@@ -243,8 +243,7 @@ bun run preview
     select it where the reader may see it. A column condition matches only rows exposing the
     column, so user searches selecting `email` filter with `EMAIL_READABLE` (`#lib/api/readableEmail`).
 - Endpoint `src/routes/api/graphql/+server.ts` (`r.handle`), SSR and MCP call `r.execute`.
-  `register.ts` loads every handler and builds the schema; `hooks.server.ts` loads it at start, since
-  the first change announced to rumble builds the schema too, from what is declared by then. New fields need a **dev server restart** (schema built at module init; the client is
+  `register.ts` loads every handler and builds the schema. New fields need a **dev server restart** (schema built at module init; the client is
   regenerated on start).
 - **Subscriptions are server-sent events** on `/api/graphql` (urql `fetchSubscriptions`), fanned out via
   Redis; one streaming response each. HTTP/1.1 allows 6 per host, so production must stay HTTP/2

@@ -55,18 +55,6 @@ const appEnvPlugin: TsdownPlugin = {
 	}
 };
 
-/**
- * `@m1212e/rumble` as the one class the jobs need of it. A service that needs more of it in a job
- * fails this build, not the job.
- */
-const rumbleErrorPlugin: TsdownPlugin = {
-	name: 'rumble-error',
-	resolveId: {
-		filter: { id: /^@m1212e\/rumble$/ },
-		handler: () => fileURLToPath(new URL('./src/jobs/rumbleError.ts', import.meta.url))
-	}
-};
-
 /** Svelte components compiled for the server, as `render` from `svelte/server` expects them. */
 const sveltePlugin: TsdownPlugin = {
 	name: 'svelte',
@@ -140,7 +128,6 @@ export default defineConfig({
 			strategy: ['url', 'baseLocale']
 		}),
 		appEnvPlugin,
-		rumbleErrorPlugin,
 		sveltePlugin,
 		rawPlugin
 	]

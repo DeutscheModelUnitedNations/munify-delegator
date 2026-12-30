@@ -100,27 +100,8 @@ function debugIds(): Plugin[] {
 	}).map((plugin) => ({ ...plugin, apply: 'build' }) as Plugin);
 }
 
-/**
- * `vite preview` gzips what is longer than 1 KiB and holds it back until there is more of it. A live
- * query whose first answer is that long then shows no change at all, so event streams go out as they
- * are.
- */
-function uncompressedEventStreams(): Plugin {
-	return {
-		name: 'uncompressed-event-streams',
-		configurePreviewServer({ middlewares }) {
-			middlewares.use((request, _response, next) => {
-				if (request.headers.accept?.includes('text/event-stream'))
-					delete request.headers['accept-encoding'];
-				next();
-			});
-		}
-	};
-}
-
 export default defineConfig({
 	plugins: [
-		uncompressedEventStreams(),
 		debugIds(),
 		externalOpenTelemetryApi(),
 		sentrySvelteKit({
