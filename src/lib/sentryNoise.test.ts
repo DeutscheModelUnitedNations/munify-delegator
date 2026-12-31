@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { CombinedError } from '@urql/core';
 import { describe, expect, test, vi } from 'vitest';
 import {
@@ -6,6 +7,7 @@ import {
 	clientNoiseFilter,
 	isFailedFetch,
 	emptyRejectionShape,
+	errorParts,
 	isEmptyRejection,
 	isForeignCode,
 	isCrawler,
@@ -138,6 +140,20 @@ describe('clientNoiseFilter', () => {
 		expect(await drop(ours, { originalException: thrownByUs })).toBe(ours);
 		const other = new Error('Invalid call to the server');
 		expect(await drop(stackless, { originalException: other })).toBe(stackless);
+	});
+
+	test('drops failures of a browser extension made in another realm (#886)', async () => {
+		const { drop, warn } = setup();
+		const stackless = { event_id: '1' };
+		const message = 'Invalid call to runtime.sendMessage(). Tab not found.';
+		const foreign: unknown = runInNewContext(`new Error(${JSON.stringify(message)})`);
+		expect(foreign instanceof Error).toBe(false);
+		expect(await drop(stackless, { originalException: foreign })).toBe(null);
+		expect(warn).toHaveBeenCalledWith('A script that is not the app’s failed', foreign);
+		const ours = withFrames(['https://x/_app/immutable/chunks/a.js']);
+		expect(await drop(ours, { originalException: foreign })).toBe(ours);
+		const minified: unknown = runInNewContext("new Error('Na')");
+		expect(await drop(stackless, { originalException: minified })).toBe(null);
 	});
 
 	test('drops, with a warning, the editor failing to measure its selection (#753)', async () => {
@@ -495,6 +511,29 @@ describe('isForeignCode', () => {
 		expect(isForeignCode({})).toBe(false);
 		expect(isForeignCode({ exception: { values: [{}] } })).toBe(false);
 		expect(isForeignCode(withFrames([]))).toBe(false);
+	});
+});
+
+describe('errorParts', () => {
+	test('reads errors of this and of another realm', () => {
+		expect(errorParts(new TypeError('boom'))).toEqual({ name: 'TypeError', message: 'boom' });
+		expect(errorParts(runInNewContext("new RangeError('far')"))).toEqual({
+			name: 'RangeError',
+			message: 'far'
+		});
+	});
+
+	test('takes nothing that is no error, or that throws when read', () => {
+		expect(errorParts({ name: 'Error', message: 'looks like one' })).toBe(undefined);
+		expect(errorParts('Error: boom')).toBe(undefined);
+		expect(errorParts(null)).toBe(undefined);
+		expect(errorParts(undefined)).toBe(undefined);
+		const throwing = Object.defineProperty(new Error('x'), 'message', {
+			get() {
+				throw new Error('message getter');
+			}
+		});
+		expect(errorParts(throwing)).toBe(undefined);
 	});
 });
 
