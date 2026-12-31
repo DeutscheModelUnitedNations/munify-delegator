@@ -27,9 +27,9 @@
 	});
 
 	const me = await getCurrentUser();
-	const [conference, chats, sources] = $derived(
+	const [conference, readChats, sources] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				groupChatsEnabled: true,
 				assignmentReleased: true
@@ -38,11 +38,12 @@
 			fetchTeamInboxes({ conferenceId, userId: me.sub })
 		])
 	);
+	const chats = $derived(readChats());
 	const team = $derived(teamInboxesOf(sources));
 	const cares = $derived(team.cares);
 	const reports = $derived(
 		cares
-			? await client.liveQuery.chatReports({
+			? await client.subscribe.chatReports({
 					__args: {
 						where: { conferenceId: { eq: conferenceId } },
 						orderBy: { createdAt: 'desc' }

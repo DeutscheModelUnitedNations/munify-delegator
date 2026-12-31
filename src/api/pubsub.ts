@@ -1,4 +1,60 @@
-import { pubsub } from '#api/rumble';
+import { instanceSignals, type TableAction } from './instanceSignals';
+import type { r } from './rumble';
+
+type Table = Parameters<typeof r.changed>[0];
+
+/** What rumble offers to announce writes it did not see. */
+type Engine = {
+	changed: (table: Table) => void;
+	updated: (table: Table, ids: readonly string[]) => void;
+};
+
+let engine: Engine | undefined;
+
+const tellEngine = ({ table, ids }: { table: Table; ids?: readonly string[] }) => {
+	if (ids) engine?.updated(table, ids);
+	else engine?.changed(table);
+};
+
+/**
+ * Sends the announcements of this process through rumble, and those of processes without it. The
+ * jobs write through the same services as the API but run no rumble, whose engine would have to be
+ * in their image.
+ */
+export function announceThrough(rumble: Engine) {
+	engine = rumble;
+	instanceSignals.listen('writtenOutside', ({ table, ids }) =>
+		// TYPE-SAFETY-EXCEPTION: a `Table` when it was sent, below
+		tellEngine({ table: table as Table, ids })
+	);
+}
+
+/**
+ * Announces the writes to one table that did not go through rumble's `guarded`, after they were
+ * committed: rumble reads the live queries again that the change concerns, and `liveQueryField`s
+ * watching the table do too.
+ */
+function pubsub({ table }: { table: Table }) {
+	const announce = ({ action, ids }: { action: TableAction; ids?: readonly string[] }) => {
+		if (engine) tellEngine({ table, ids });
+		else instanceSignals.publish('writtenOutside', { table, ids });
+		instanceSignals.publish('tableChanged', { table, action, ids });
+	};
+	return {
+		/** Rows were added; without their ids every live query reading the table looks again. */
+		created() {
+			announce({ action: 'created' });
+		},
+		/** Rows were changed, by their primary keys; without them every live query looks again. */
+		updated(ids?: string | readonly string[]) {
+			announce({ action: 'updated', ids: typeof ids === 'string' ? [ids] : ids });
+		},
+		/** Rows were deleted. */
+		removed() {
+			announce({ action: 'removed' });
+		}
+	};
+}
 
 export const agreementDetailPubsub = pubsub({ table: 'agreementDetail' });
 export const agendaItemSubscriptionPubsub = pubsub({ table: 'agendaItemSubscription' });
@@ -26,6 +82,7 @@ export const conferenceSlackWorkspacePubsub = pubsub({ table: 'conferenceSlackWo
 export const conferenceEmailSettingPubsub = pubsub({ table: 'conferenceEmailSetting' });
 export const conferenceEmailTextPubsub = pubsub({ table: 'conferenceEmailText' });
 export const conferenceEmailFooterPubsub = pubsub({ table: 'conferenceEmailFooter' });
+export const letterTemplatePubsub = pubsub({ table: 'letterTemplate' });
 export const conferenceSeriesPubsub = pubsub({ table: 'conferenceSeries' });
 export const conferenceRolePubsub = pubsub({ table: 'conferenceRole' });
 export const conferenceParticipantPubsub = pubsub({ table: 'conferenceParticipant' });
@@ -40,6 +97,7 @@ export const guidePagePubsub = pubsub({ table: 'guidePage' });
 export const guidePageVersionPubsub = pubsub({ table: 'guidePageVersion' });
 export const instanceLinkPubsub = pubsub({ table: 'instanceLink' });
 export const mcpAuditEntryPubsub = pubsub({ table: 'mcpAuditEntry' });
+export const nametagOpeningPubsub = pubsub({ table: 'nametagOpening' });
 export const notificationPreferencePubsub = pubsub({ table: 'notificationPreference' });
 export const notificationSchedulePubsub = pubsub({ table: 'notificationSchedule' });
 export const notificationWebhookPubsub = pubsub({ table: 'notificationWebhook' });

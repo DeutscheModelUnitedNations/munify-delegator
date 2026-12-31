@@ -5,6 +5,7 @@ import {
 	E2E_NUMBERS_CONFERENCE_ID,
 	E2E_NUMBERS_USER_IDS
 } from '../seed/documentNumbers';
+import { codeOf } from '../support/errors';
 
 // Document numbers are handed out one at a time: several people of participant care working through
 // letters at once get different ones, a person keeps theirs when the next one is asked for again,
@@ -12,7 +13,7 @@ import {
 
 type Result = {
 	data?: { upsertConferenceParticipant?: { assignedDocumentNumber: number | null } | null } | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function assign({
@@ -65,7 +66,7 @@ test('document numbers are unique, kept, and refused when taken', async ({ page 
 
 	// somebody else's number
 	const taken = await assign({ page, userId: first, next: false, given: numbers[1] ?? undefined });
-	expect(taken.errors?.[0]?.extensions?.code, JSON.stringify(taken)).toBe('CONFLICT');
+	expect(codeOf(taken), JSON.stringify(taken)).toBe('CONFLICT');
 	expect(taken.errors?.[0]?.message).toMatch(/belongs to someone else/);
 
 	// a free one, typed in, replaces it

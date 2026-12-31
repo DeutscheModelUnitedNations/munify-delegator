@@ -12,7 +12,7 @@ test('a head delegate can assign a delegation member to a committee', async ({ p
 
 	// Each member picks a committee from the ones seating the delegation's nation.
 	const committeeChoice = page.getByRole('radio', { name: 'E2E', exact: true });
-	// This page fires two parallel liveQuery calls (delegationMembers, committees) on top of the
+	// This page fires two parallel subscribe calls (delegationMembers, committees) on top of the
 	// layout's own queries (conferences, breadcrumb conference lookup, impersonation status), which
 	// measurably pushes first render past 15s under load - give it more room than a single-query page.
 	await expect(committeeChoice).toBeVisible({ timeout: 30_000 });

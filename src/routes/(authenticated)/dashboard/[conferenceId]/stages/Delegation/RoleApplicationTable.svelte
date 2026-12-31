@@ -13,7 +13,7 @@
 
 	const [delegation, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.delegation({
+			client.subscribe.delegation({
 				__args: { id: delegationId },
 				appliedForRoles: {
 					id: true,
@@ -28,7 +28,7 @@
 					}
 				}
 			}),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				committees: {
 					abbreviation: true,

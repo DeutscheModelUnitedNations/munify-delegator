@@ -2,6 +2,7 @@ import pg from 'pg';
 import { test, expect } from '../support/test';
 import { fixedTestUser, loginAs, waitForHydration } from '../support/auth';
 import { reviewFeedbackFixture as fixture } from '../seed/reviewFeedback';
+import { codeOf } from '../support/errors';
 
 // The author rates the review of their paper in one click, adds a reason, and the rating is final;
 // it is stored with the reviewer but no paper, review or author. Project management reads the
@@ -47,20 +48,26 @@ test.describe('review helpfulness survey', () => {
 		});
 		const survey = page.getByTestId('review-helpfulness-survey');
 		await expect(survey).toBeVisible({ timeout: 30_000 });
-		// switched off behind the open page: the click is refused with the reason
-		await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
-		try {
-			await survey.getByRole('button', { name: /^3 (von|of) 5/ }).click();
-			await expect(
-				page.getByText(/fragt nicht nach bewertungen|does not ask for ratings/i)
-			).toBeVisible();
-			await expect(survey).toBeVisible();
-			await expect(page.getByTestId('review-helpfulness-tags')).toBeHidden();
-			const rows = await sql('SELECT 1 FROM review_feedback WHERE conference_id = $1', [C]);
-			expect(rows).toHaveLength(0);
-		} finally {
-			await sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C]);
-		}
+		// Switched off only while the server answers the click: the page is live, and a switch read by
+		// its subscription (which may still be starting) would take the question away before the click.
+		await page.route('**/api/graphql', async (route) => {
+			if (!route.request().postData()?.includes('rateReview')) return route.fallback();
+			await sql('UPDATE conference SET review_feedback_survey = false WHERE id = $1', [C]);
+			const response = await route
+				.fetch()
+				.finally(() =>
+					sql('UPDATE conference SET review_feedback_survey = true WHERE id = $1', [C])
+				);
+			await route.fulfill({ response });
+		});
+		await survey.getByRole('button', { name: /^3 (von|of) 5/ }).click();
+		await expect(
+			page.getByText(/fragt nicht nach bewertungen|does not ask for ratings/i)
+		).toBeVisible();
+		await expect(survey).toBeVisible();
+		await expect(page.getByTestId('review-helpfulness-tags')).toBeHidden();
+		const rows = await sql('SELECT 1 FROM review_feedback WHERE conference_id = $1', [C]);
+		expect(rows).toHaveLength(0);
 	});
 
 	test('the author rates the review and names a reason', async ({ page }) => {
@@ -124,8 +131,8 @@ test.describe('review helpfulness survey', () => {
 					variables: { r: fixture.reviewId, f: foreign.id }
 				}
 			});
-			const json: { errors?: { extensions?: { code?: string } }[] } = await res.json();
-			expect(json.errors?.[0]?.extensions?.code, JSON.stringify(json)).toBe('CONFLICT');
+			const json: { errors?: { extensions?: object }[] } = await res.json();
+			expect(codeOf(json), JSON.stringify(json)).toBe('CONFLICT');
 			const [row] = await sql<{ tags: string[] }>(
 				'SELECT tags::text[] AS tags FROM review_feedback WHERE id = $1',
 				[foreign.id]

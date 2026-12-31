@@ -313,6 +313,62 @@ export function planSingleParticipantRole(args: {
 	return changeDraft((tx) => writeSingleParticipantPlan({ tx, ...args }));
 }
 
+/** At most this many groups move in one `assignGroups` call: a swap moves two, rarely a few more. */
+const MAX_GROUP_MOVES = 20;
+
+/**
+ * The moves of `assignGroups`: each names a whole delegation or a unit, never both, and no group
+ * twice.
+ */
+export const groupMovesArgsSchema = z.looseObject({
+	moves: z
+		.array(
+			z.object({
+				delegationId: z.string().nullish(),
+				unitId: z.string().nullish(),
+				roleId: z.string().nullish()
+			})
+		)
+		.min(1)
+		.max(MAX_GROUP_MOVES)
+		.refine((moves) => moves.every((move) => !move.delegationId !== !move.unitId), {
+			error: () => m.assignmentMoveNamesOneGroup()
+		})
+		.refine(
+			(moves) => {
+				const groups = moves.map((move) => move.delegationId ?? move.unitId);
+				return new Set(groups).size === groups.length;
+			},
+			{ error: () => m.assignmentMoveGroupTwice() }
+		)
+});
+
+/** One group of several planned at once: a whole delegation or a unit, and its new role. */
+export type GroupMove =
+	| { kind: 'delegation'; delegation: PlannedDelegation; roleId: string | null }
+	| { kind: 'unit'; unitId: string; roleId: string | null };
+
+/**
+ * Plans roles for several groups in one change, so two groups swapping their roles never show
+ * one role holding both. Whole delegations as `planDelegationRole`, units as `planUnitRole`.
+ */
+export function planGroupMoves(moves: readonly GroupMove[]) {
+	// Delegations are locked in the same order by every call, so two swaps cannot deadlock.
+	const ordered = moves.toSorted((a, b) => moveKey(a).localeCompare(moveKey(b)));
+	return changeDraft(async (tx) => {
+		for (const move of ordered) {
+			if (move.kind === 'unit') {
+				await writeUnitPlan({ tx, unitId: move.unitId, roleId: move.roleId });
+			} else {
+				await writeDelegationPlan({ tx, delegation: move.delegation, roleId: move.roleId });
+			}
+		}
+	});
+}
+
+const moveKey = (move: GroupMove) =>
+	move.kind === 'unit' ? `u:${move.unitId}` : `d:${move.delegation.id}`;
+
 /** Drops empty parts. Refuses fewer than two parts, or parts not naming every member exactly once. */
 export function parseSplitParts({
 	parts,

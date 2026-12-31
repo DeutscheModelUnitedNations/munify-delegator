@@ -113,7 +113,7 @@ reviewed-paper notices link to; tour anchor `paperhub.team.reviewed-by-me`.
 ## Review Helpfulness Survey
 
 `paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte` (props `reviewId`, `surveyState`) sits under
-each review with feedback in `PaperHistory` for the paper's authors (`Paperreview.helpfulnessFeedback`,
+each review with feedback in `PaperHistory` for the paper's authors (`PaperReview.helpfulnessFeedback`,
 `OPEN`/`RATED`; `NOT_ASKED` renders nothing). One click on five labelled buttons (1–5, `aria-label`
 "n von 5: label") rates it; then optional tag chips (`aria-pressed`) with Skip/Send; `RATED` shows
 only a thank-you, never the value. Its statistics: `team/stats/widgets/ReviewFeedbackStats.svelte`
@@ -827,6 +827,18 @@ input), `columns/`, `grouping/` (`GroupLevel` fetches a level's groups, `GroupRo
 `table/` (frame, header cell with sort/filter/resize, row, cell, pager), `views/`. Pure logic in
 `#lib/dataGrid/`, unit tested. `openSoleMatch` opens the one row a link's `?q=` finds.
 
+**Pages.** The total is the engine's count. A page past the end (rows removed, an old `?page=`)
+moves to the last one (`currentPage` in `#lib/dataGrid/pagination`).
+
+### PagedList
+
+`#lib/components/table/PagedList.svelte`: the grid's pager for a plain table or list without search,
+filters or views of its own (email log, AI log, scans of a session, settled payments). `count` is the
+count query, `page` the live query of one page (`{ limit, offset }` go into `__args`, with an
+`orderBy` ending in `id`), `pageSize` (50), `filter` (a text; another value starts at page one),
+snippets `children(rows)` and `empty`. What a page's rows need on top is fetched by a component inside
+`children` (`AiAuditTable`, `AutoConfirmedTable`). Lists never carry a fixed cap or a "show more".
+
 ### Other display components
 
 - **`QrCode`**: `data`, `conferenceId`, optional `emblem`, `label`. Every QR code goes through it
@@ -921,7 +933,9 @@ child route per tab; tabs and `DraftStatus` badge (pending changes, released or 
 - `board.ts`: `fetchAssignmentBoard` / `fetchAssignmentRoles` (live), `boardState` (groups, seats, occupancy via `#lib/assignment`), `describeRole`
 - `GroupCard.svelte`: Draggable group (delegation, split part, converted single): rating, flags, wish rank of its role, pending marker, split/unassign
 - `RoleCard.svelte`: Drop zone for a nation/NSA/custom role: seats taken/total, its groups, free slots, over-capacity in red
-- `SplitModal.svelte`: Splits a delegation by picking a part per member (radio grid, no drag and drop)
+- `spotlight.svelte.ts`: Hovering (or focusing) a `RoleCard` lights every `GroupCard`/`SingleCard` wishing for that role and the wish itself (`createRoleSpotlight`, `SPOTLIT_CARD`/`SPOTLIT_WISH`, `wishesSpotlitRole`)
+- `SplitModal.svelte`: Splits a delegation by dragging each member into a part (`SplitPart.svelte` bins); dropping a member on the "add part" tile opens a new part for it (`intoNewPart` in `split.ts`)
+- `BoardSearch.svelte` (under the tabs of Einzelteilnehmende and Zuteilung, state in the layout via `boardSearch.svelte.ts` so it survives switching tabs): people, supervisors, codename, school. Narrows the pool (backend, ANDed with the pool's own search, which also looks in texts and notes), keeps only roles holding a match (`fetchSearchMatches` over the seated/draft applications) and fades non-matching groups in them, size and seat tabs without hits (`searchMatches.ts`)
 - `assignGroup.ts`: Plans a role for a group: whole delegations via `assignDelegation`, parts and converted singles via their unit
 - `sighting/ApplicationCard.svelte`: One application: people, texts, wishes; `ReviewControls` rate, flag, disqualify, annotate
 - `sighting/+page.svelte`, `DeckNav.svelte`: Deck is the backend's (`sightingDeck`: filtered, ordered, window around the card + totals + cards to step to); a card is read on its own; search and school filter ask the backend
@@ -954,9 +968,12 @@ Nametags and placards ("Länderschilder") print with the external generator at
 `#lib/components/BadgeGeneratorLinks.svelte` is the one hand-over: joined "CSV herunterladen" button,
 generator link and hint. Props: `badges` (`() => Badge[] | Promise<Badge[]>`, built on click),
 `filename` (no extension), `label`, `variant` (`'inline'` default, `'tile'` for downloads),
-`showHint`. Rows come from `#lib/helpers/badgeCsv.ts` (`personBadge`, `placardBadges`, `badgeRow`),
+`showHint`, `emptyMessage` (toast instead of a file without rows). Rows come from `#lib/helpers/badgeCsv.ts` (`personBadge`, `placardBadges`, `badgeRow`),
 which keeps the generator's rules: exact header, comma-separated UTF-8, a flag
-(`countryAlpha2Code`) **or** an image (`alternativeImage`), never both.
+(`countryAlpha2Code`) **or** an image (`alternativeImage`), never both. On the downloads page
+`IncompleteBadgesToggle` (one per nametag section, in `DownloadCategoryCard`'s `action` snippet) takes
+people with open formalities (`registrationComplete`, `downloads/badgeRegistration.ts`) out of the
+section's files and into the one of `IncompleteBadges`.
 
 ## Navigation Components
 
@@ -974,6 +991,9 @@ conference** ("Übersicht" and below). "Dashboard" names neither in the UI.
   The command palette offers the same switch by keyboard (`conferenceResults.ts`: other
   conferences by name, all for "Konferenz"/"switch", listed first), both through
   `conferenceSwitchPath` and the fetches in `#lib/api/conferenceSelector`.
+  The command palette's empty search starts with who just scanned the counter's QR code
+  (`NametagSuggestions.svelte`: live, the last 5 within 10 minutes as buttons side by side on a `primary` tint, `#lib/helpers/nametagOpening`;
+  recorded by the nametag page only when the browser entered the app there, `#lib/state/entryPath`).
 - Account menu (`UserMenu.svelte`): name + email (→ "Mein Konto": profile, notifications for team
   members (`my-account/notifications`: `NotificationScheduleSection` with delay, pause and summary as
   selects saving on change, then the matrix of `NotificationRow`s with mail, Slack and summary

@@ -24,7 +24,7 @@
 	const mayManage = $derived(canManageEmails(await fetchTeamAccess(conferenceId)));
 
 	const entries = $derived(
-		await client.liveQuery.emailLogs({
+		await client.subscribe.emailLogs({
 			__args: {
 				where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } },
 				orderBy: { createdAt: 'desc' }

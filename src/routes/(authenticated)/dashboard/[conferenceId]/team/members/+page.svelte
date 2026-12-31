@@ -28,14 +28,14 @@
 	// the function columns: a column per committee and custom role, which follow them live
 	const [committees, roles] = $derived(
 		await Promise.all([
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { abbreviation: 'asc' } },
 				abbreviation: true,
 				name: true
 			}),
-			client.liveQuery.conferenceRoles({
+			client.subscribe.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' },
+					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } },
 					orderBy: { name: 'asc' }
 				},
 				name: true

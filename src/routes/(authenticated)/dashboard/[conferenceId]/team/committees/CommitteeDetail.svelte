@@ -5,6 +5,8 @@
 	Keyed by the committee's id by its parent, so switching committees starts fresh.
 -->
 <script lang="ts">
+	import { liveCount } from '#lib/api/liveCount';
+	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import AgendaItemPanel from './AgendaItemPanel.svelte';
 	import CommitteeSettingsForm from './CommitteeSettingsForm.svelte';
@@ -24,7 +26,24 @@
 
 	let { committee, canEdit, canDelete, openItemId, onDeleteAgendaItem, onDelete }: Props = $props();
 
-	const deletable = $derived(committeeDeletable(committee));
+	const committeeId = $derived(committee.id);
+	const [delegates, papers] = $derived(
+		await Promise.all([
+			liveCount(
+				client.subscribe.delegationMembersCount({
+					__args: { where: { assignedCommitteeId: { eq: committeeId } } }
+				})
+			),
+			liveCount(
+				client.subscribe.papersCount({
+					__args: { where: { agendaItem: { committeeId: { eq: committeeId } } } }
+				})
+			)
+		])
+	);
+	const deletable = $derived(
+		committeeDeletable({ delegates: delegates.current, papers: papers.current })
+	);
 </script>
 
 <section aria-labelledby="committee-heading" class="flex min-w-0 flex-col gap-8">

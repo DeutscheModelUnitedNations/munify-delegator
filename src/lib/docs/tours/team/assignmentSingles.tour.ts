@@ -16,6 +16,12 @@ export const assignmentSinglesTour: Tour = {
 			side: 'bottom'
 		},
 		{
+			anchor: 'team.assignment.search',
+			title: () => m.tourTeamAssignmentSearchTitle(),
+			body: () => m.tourTeamAssignmentSearchBody(),
+			side: 'bottom'
+		},
+		{
 			anchor: 'team.assignmentSingles.auto-assign',
 			title: () => m.tourTeamAssignmentSinglesAutoAssignTitle(),
 			body: () => m.tourTeamAssignmentSinglesAutoAssignBody(),

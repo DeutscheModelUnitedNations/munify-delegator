@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isOwnUser,
@@ -15,16 +15,16 @@ import { m } from '#lib/paraglide/messages';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 
 export function registerMcpAuditEntryAbilities() {
-	abilityBuilder.mcpAuditEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.mcpAuditEntry.allow(['read', 'update', 'delete']).when(systemAdmin);
 	// Project management reads what assistants did in its conference. Nobody changes the log: the
 	// MCP server writes it.
-	abilityBuilder.mcpAuditEntry
+	abilities.mcpAuditEntry
 		.allow('read')
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PROJECT_MANAGEMENT_ROLES }))
 		);
 	// Everyone reads what their own assistant did (their account page), in every conference.
-	abilityBuilder.mcpAuditEntry.allow('read').when((ctx) => grantWhere(isOwnUser(ctx)));
+	abilities.mcpAuditEntry.allow('read').when(({ context: ctx }) => grantWhere(isOwnUser(ctx)));
 }
 
 /**

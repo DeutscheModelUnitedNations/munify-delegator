@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	CONFERENCE_CONTENT_ROLES,
@@ -9,7 +9,7 @@ import {
 	type RuleArgs
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerUserId, actingUserId } from '#api/services/authHelper/utils';
+import { callerUserId, allowed, actingUserId } from '#api/services/authHelper/utils';
 import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissions';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
@@ -24,15 +24,15 @@ import { m } from '#lib/paraglide/messages';
  * there is no read rule for readers here.
  */
 export function registerAnnouncementAbilities() {
-	abilityBuilder.announcement.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.announcement.allow(['read', 'update', 'delete']).when(liveWhere(editorOf));
+	abilities.announcement.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.announcement.allow(['read', 'update', 'delete']).when(liveWhere(editorOf));
 
-	for (const part of [abilityBuilder.announcementAudience, abilityBuilder.announcementAttachment]) {
-		part.allow('read').when(systemAdmin);
-		part
-			.allow('read')
-			.when(liveWhere((args) => hop(editorOf(args), (announcement) => ({ announcement }))));
-	}
+	// The audiences and attachments are read with their announcement.
+	const ofEditor = liveWhere((args) => hop(editorOf(args), (announcement) => ({ announcement })));
+	abilities.announcementAudience.allow('read').when(systemAdmin);
+	abilities.announcementAudience.allow('read').when(ofEditor);
+	abilities.announcementAttachment.allow('read').when(systemAdmin);
+	abilities.announcementAttachment.allow('read').when(ofEditor);
 }
 
 /** Matches the announcements of the conferences the caller edits the content of. */
@@ -93,7 +93,7 @@ export async function assertCanEditAnnouncement({
 }) {
 	const userId = actingUserId(ctx);
 	const announcement = await db.query.announcement.findFirst({
-		...(await ctx.abilities.announcement.filter('update')).merge({ where: { id } }).query.single,
+		where: await allowed({ ctx, table: 'announcement', action: 'update', where: { id } }),
 		columns: { conferenceId: true },
 		with: { attachments: { columns: { fileId: true } } }
 	});

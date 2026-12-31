@@ -6,6 +6,7 @@ import {
 	E2E_MAKE_SUPERVISOR_CONFERENCE_ID,
 	E2E_MAKE_SUPERVISOR_PEOPLE
 } from '../seed/makeSupervisor';
+import { codeOf } from '../support/errors';
 
 // Participant care turns a delegate too old for a delegation into the supervisor of the
 // delegation they leave (e2e/seed/makeSupervisor.ts). The fixture is reset on every run; the
@@ -17,7 +18,7 @@ const { olga, yara, yannick, sam } = E2E_MAKE_SUPERVISOR_PEOPLE;
 
 type GraphQLResult<T> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function graphql<T>(page: Page, query: string, variables: Record<string, unknown>) {
@@ -41,7 +42,7 @@ test('a delegate cannot make anybody a supervisor', async ({ page }) => {
 		`,
 		{ id: olga.memberId }
 	);
-	expect(result.errors?.[0]?.extensions?.code, JSON.stringify(result)).toBe('NOT_FOUND');
+	expect(codeOf(result), JSON.stringify(result)).toBe('NOT_FOUND');
 });
 
 test('participant care makes a delegate too old for a delegation its supervisor', async ({

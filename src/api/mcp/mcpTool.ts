@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 /**
- * Opts a mutation into the MCP server: `extensions: mcpTool({ … })` next to its definition makes
- * it a tool AI assistants can call (`mutationTools.ts` builds it from the field). A mutation
+ * Opts a mutation into the MCP server: `mcpTool({ mutation: 'updateX', … })` next to its definition
+ * makes it a tool AI assistants can call (`mutationTools.ts` builds it from the field). A mutation
  * without it is not reachable through MCP at all.
  *
  * The tool takes the mutation's arguments, except those that could carry personal data: the
@@ -35,13 +35,12 @@ const mcpToolSchema = z.object({
 export type McpToolOptions = z.input<typeof mcpToolSchema>;
 export type McpToolAnnotation = z.output<typeof mcpToolSchema>;
 
-/** The `extensions` of a mutation field that opts it into the MCP server. */
-export function mcpTool(options: McpToolOptions = {}) {
-	return { mcp: options };
+const annotations = new Map<string, McpToolAnnotation>();
+
+/** Opts the mutation called `mutation` into the MCP server. */
+export function mcpTool({ mutation, ...options }: McpToolOptions & { mutation: string }) {
+	annotations.set(mutation, mcpToolSchema.parse(options));
 }
 
-/** The annotation a field's `extensions` carry, or undefined when it did not opt in. */
-export function mcpAnnotationOf(extensions: unknown): McpToolAnnotation | undefined {
-	const parsed = z.object({ mcp: mcpToolSchema }).safeParse(extensions);
-	return parsed.success ? parsed.data.mcp : undefined;
-}
+/** The mutations that opted in, by name. */
+export const mcpAnnotations: ReadonlyMap<string, McpToolAnnotation> = annotations;

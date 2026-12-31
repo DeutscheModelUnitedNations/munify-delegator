@@ -35,8 +35,8 @@ export async function fetchMyConferenceParticipation({
 		singleParticipants,
 		teamMembers
 	] = await Promise.all([
-		client.liveQuery.user({ __args: { id: userId }, id: true, birthday: true }),
-		client.liveQuery.conferenceParticipants({
+		client.subscribe.user({ __args: { id: userId }, id: true, birthday: true }),
+		client.subscribe.conferenceParticipants({
 			__args: { where: forUser },
 			id: true,
 			paymentStatus: true,
@@ -46,7 +46,7 @@ export async function fetchMyConferenceParticipation({
 			didAttend: true
 		}),
 		// a list, so a conference id that does not exist yields nothing rather than an error
-		client.liveQuery.conferences({
+		client.subscribe.conferences({
 			__args: { where: { id: { eq: conferenceId } } },
 			id: true,
 			title: true,
@@ -56,7 +56,7 @@ export async function fetchMyConferenceParticipation({
 			registrationDeadlineGracePeriodMinutes: true,
 			assignmentReleased: true
 		}),
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: { where: registrationOfUser },
 			id: true,
 			isHeadDelegate: true,
@@ -76,18 +76,18 @@ export async function fetchMyConferenceParticipation({
 				}
 			}
 		}),
-		client.liveQuery.conferenceSupervisors({
+		client.subscribe.conferenceSupervisors({
 			__args: { where: registrationOfUser },
 			id: true,
 			plansOwnAttendenceAtConference: true
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: { where: registrationOfUser },
 			id: true,
 			applied: true,
 			assignedRole: { id: true, name: true, description: true, icon: true }
 		}),
-		client.liveQuery.teamMembers({ __args: { where: forUser }, id: true, role: true })
+		client.subscribe.teamMembers({ __args: { where: forUser }, id: true, role: true })
 	]);
 
 	// The lists are live proxies: reading through them is what subscribes a component to the

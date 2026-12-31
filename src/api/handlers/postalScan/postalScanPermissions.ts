@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import { handledScans, systemAdmin } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertAllowed, actingUserId } from '#api/services/authHelper/utils';
@@ -10,8 +10,8 @@ import { assertCanClaimFile } from '#api/handlers/storedFile/storedFilePermissio
  * them: not the rest of the team, nor whoever once uploaded them.
  */
 export function registerPostalScanAbilities() {
-	abilityBuilder.postalScan.allow(['read', 'delete']).when(systemAdmin);
-	abilityBuilder.postalScan.allow(['read', 'delete']).when(liveWhere(handledScans));
+	abilities.postalScan.allow(['read', 'delete']).when(systemAdmin);
+	abilities.postalScan.allow(['read', 'delete']).when(liveWhere(handledScans));
 }
 
 /**

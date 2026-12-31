@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { emailKindTexts } from '#lib/helpers/emailKindTexts';
 	import EmailKindMode from './EmailKindMode.svelte';
@@ -12,7 +12,7 @@
 	 * fold out.
 	 */
 	interface Props {
-		kind: EmailkindEnum;
+		kind: EmailKindEnum;
 		enabled: boolean;
 		/** The switch is on its way to the server. */
 		saving: boolean;

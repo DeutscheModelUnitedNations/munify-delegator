@@ -1,13 +1,14 @@
 import { z } from 'zod';
 import { and, eq, lte, sql } from 'drizzle-orm';
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import {
 	announcementAttachmentPubsub,
 	announcementAudiencePubsub,
 	announcementPubsub
 } from '#api/pubsub';
+import { dateArg } from '#api/services/argSchemas';
 import { apiError } from '#api/services/errors';
 import { downloadUrl, ensureUploadComplete } from '#api/handlers/storedFile/storedFileService';
 import { m } from '#lib/paraglide/messages';
@@ -24,8 +25,6 @@ import {
 } from '#lib/helpers/announcements';
 import { countAudience, loadAudiencePeople, type AudienceCounts } from './audienceSubjects';
 
-export type { AudienceCounts };
-
 /**
  * The conference's announcements: writing them, their life (draft, published or scheduled,
  * archived), the feed each reader gets and who has read what. Who an announcement is for is
@@ -34,7 +33,7 @@ export type { AudienceCounts };
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-const nullableDate = z.date().nullish();
+const nullableDate = dateArg.nullish();
 
 /** A signature as stored: none for a blank one. */
 const signature = announcementTextSchema.signature.nullish().transform((value) => value || null);
@@ -260,8 +259,9 @@ export async function publishAnnouncement({
 	if (published.length === 0)
 		throw apiError({ code: 'CONFLICT', message: m.announcementAlreadyPublished() });
 	announcementPubsub.updated(id);
-	// it comes into its readers' feeds, which list what is out
-	if (!scheduled) announcementPubsub.created();
+	// it leaves the drafts, and once it is out it comes into its readers' feeds: lists and counts of
+	// one status only hear of rows coming and going
+	announcementPubsub.created();
 }
 
 /** Takes an announcement down: back to a draft, or into the archive. */

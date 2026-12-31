@@ -30,7 +30,7 @@
 	// Only fetched while the modal is open: a closed modal shows nothing.
 	const committees = $derived(
 		open
-			? await client.liveQuery.committees({
+			? await client.subscribe.committees({
 					__args: { where: { conferenceId: { eq: conferenceId } } },
 					id: true,
 					abbreviation: true,

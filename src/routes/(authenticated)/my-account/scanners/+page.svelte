@@ -18,7 +18,7 @@
 	 */
 
 	const scanners = $derived(
-		await client.liveQuery.myScanners({
+		await client.subscribe.myScanners({
 			allowed: true,
 			accesses: { name: true, username: true, lastUsedAt: true, expiresAt: true }
 		})

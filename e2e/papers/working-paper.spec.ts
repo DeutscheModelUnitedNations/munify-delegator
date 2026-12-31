@@ -87,7 +87,7 @@ test('a delegate writes a new working paper in the resolution editor and submits
 	const { papers } = await gql<{ papers: StoredPaper[] }>(
 		page,
 		`query ($d: ID!) {
-			papers(where: { delegationId: { eq: $d }, type: WORKING_PAPER }) {
+			papers(where: { delegationId: { eq: $d }, type: { eq: WORKING_PAPER } }) {
 				id type status versions { version content }
 			}
 		}`,

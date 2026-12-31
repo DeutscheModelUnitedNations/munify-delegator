@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { randomInt } from 'node:crypto';
 import { type Transaction, db, schema } from '#api/db/db';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { asc } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import {

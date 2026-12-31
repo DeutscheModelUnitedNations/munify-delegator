@@ -1,11 +1,11 @@
-import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 
 export interface VersionForComparison {
 	id: string;
 	version: number;
 	content?: unknown;
 	createdAt: string | Date;
-	status?: PaperstatusEnum | null;
+	status?: PaperStatusEnum | null;
 }
 
 export interface DiffSegment {

@@ -75,7 +75,8 @@ export {
 	attendanceSessionMode,
 	attendanceSession,
 	attendanceEntry,
-	attendanceSessionToSurveyOption
+	attendanceSessionToSurveyOption,
+	nametagOpening
 } from './attendance';
 export {
 	emailKind,
@@ -86,6 +87,7 @@ export {
 	conferenceEmailFooter,
 	emailLog
 } from './emails';
+export { letterKind, letterTemplate } from './letters';
 export {
 	paperStatus,
 	paperNoReviewReason,

@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { committeeAgendaItemPubsub, paperPubsub } from '#api/pubsub';
 
@@ -56,6 +56,8 @@ export async function updateAgendaItem({
 		.set(values)
 		.where(whereRows({ table: schema.committeeAgendaItem, filter: { id } }));
 	committeeAgendaItemPubsub.updated(id);
+	// it joins or leaves those asking for help: lists and counts only hear of rows coming and going
+	if (reviewHelpStatus) committeeAgendaItemPubsub.created();
 }
 
 /** Deletes an agenda item; its papers stay, without an agenda item, and are announced so. */

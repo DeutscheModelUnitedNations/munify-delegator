@@ -9,8 +9,8 @@
 	import { getLocale } from '#lib/paraglide/runtime';
 	import {
 		client,
-		type AdministrativestatusEnum,
-		type BanktransferresultEnum
+		type AdministrativeStatusEnum,
+		type BankTransferResultEnum
 	} from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import formatNames from '#lib/helpers/formatNames';
@@ -201,7 +201,7 @@
 
 	// --- Actions ---
 
-	const changeTransactionStatus = async (status: AdministrativestatusEnum) => {
+	const changeTransactionStatus = async (status: AdministrativeStatusEnum) => {
 		const update = transactionStatusUpdate({
 			transactionId: paymentTransaction?.id,
 			status,
@@ -273,7 +273,7 @@
 
 	/** How each outcome of the bank payment sync is shown. */
 	const BANK_TRANSFER_LOOKS: Record<
-		BanktransferresultEnum,
+		BankTransferResultEnum,
 		{ badge: string; icon: string; label: () => string }
 	> = {
 		RECEIVED: { badge: 'badge-success', icon: 'ph-check', label: m.bankTransferReceived },

@@ -40,6 +40,9 @@ const PLAIN_SCALARS = new Set(['ID', 'Int', 'Float', 'Boolean', 'Date', 'DateTim
 /** rumble's paging arguments. */
 const PAGING = new Set(['limit', 'offset']);
 
+/** The key of an `orderBy` that holds what to sort by next. */
+const ORDER_THEN = 'THEN';
+
 /** The keys that combine filters of the same entity. */
 const COMBINATORS = new Set(['AND', 'OR', 'NOT']);
 
@@ -140,8 +143,10 @@ function checkOrder({
 	value: unknown;
 	path: string;
 }) {
-	for (const key of Object.keys(isRecord(value) ? value : {})) {
-		if (!isVisible({ entity, field: key })) {
+	for (const [key, next] of Object.entries(isRecord(value) ? value : {})) {
+		if (key === ORDER_THEN) {
+			checkOrder({ guard, entity, value: next, path });
+		} else if (!isVisible({ entity, field: key })) {
 			guard.problems.push(
 				`${path}: sorting by ${entity.name}.${key} is not allowed, it is personal data`
 			);

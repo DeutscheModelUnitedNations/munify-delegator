@@ -1,4 +1,4 @@
-import type { CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+import type { CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 
 interface ColorConfig {
 	bg: string;
@@ -7,7 +7,7 @@ interface ColorConfig {
 	ring: string;
 }
 
-const colorMap: Record<CalendarentrycolorEnum, ColorConfig> = {
+const colorMap: Record<CalendarEntryColorEnum, ColorConfig> = {
 	SESSION: {
 		bg: 'bg-primary/15',
 		border: 'border-primary',
@@ -58,7 +58,7 @@ const colorMap: Record<CalendarentrycolorEnum, ColorConfig> = {
 	}
 };
 
-export function getColorConfig(color: CalendarentrycolorEnum): ColorConfig {
+export function getColorConfig(color: CalendarEntryColorEnum): ColorConfig {
 	return colorMap[color];
 }
 
@@ -72,4 +72,4 @@ export const allColors = [
 	'BREAK',
 	'HIGHLIGHT',
 	'INFO'
-] as const satisfies readonly CalendarentrycolorEnum[];
+] as const satisfies readonly CalendarEntryColorEnum[];

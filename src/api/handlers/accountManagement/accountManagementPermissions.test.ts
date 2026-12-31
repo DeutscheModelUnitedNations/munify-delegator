@@ -6,7 +6,7 @@ vi.mock('$app/env/private', () => ({
 	REDIS_URL: undefined
 }));
 vi.mock('#api/db/db', () => ({ db: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 // the rules and impersonation's rule reach the provider's setup; this only needs the caller
 vi.mock('#api/services/authHelper/rules', () => ({}));
 vi.mock('#api/services/authHelper/callerFacts', () => ({}));

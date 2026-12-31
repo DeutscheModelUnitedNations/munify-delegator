@@ -30,7 +30,7 @@
 
 	const [committees, access] = $derived(
 		await Promise.all([
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'asc' }
@@ -41,12 +41,10 @@
 				numOfSeatsPerDelegation: true,
 				resolutionHeadline: true,
 				roles: { id: true },
-				delegationMembers: { id: true },
 				agendaItems: {
 					title: true,
 					teaserText: true,
-					discussionPoints: true,
-					papers: { id: true }
+					discussionPoints: true
 				}
 			}),
 			fetchTeamAccess(conferenceId)

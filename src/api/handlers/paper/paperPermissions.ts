@@ -1,7 +1,7 @@
+import { abilities, type ApiContext } from '#api/rumble';
+import type { Context } from '#api/context';
 import { db } from '#api/db/db';
 import type * as schema from '#api/db/schema/index';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
-import type { Context } from '#api/context';
 import {
 	assertTeamPermission,
 	hasPartIn,
@@ -24,10 +24,15 @@ import {
 } from '#api/services/authHelper/rules';
 import { callerFacts, liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { apiError } from '#api/services/errors';
 import { writablePaperTypes, type PaperTypeSettings } from '#lib/helpers/paperTypes';
-import { callerAsParticipant, callerUserId, actingUserId } from '#api/services/authHelper/utils';
+import {
+	actingUserId,
+	allowed,
+	callerAsParticipant,
+	callerUserId
+} from '#api/services/authHelper/utils';
 
 type PaperType = (typeof schema.paper.$inferSelect)['type'];
 type PaperStatus = (typeof schema.paper.$inferSelect)['status'];
@@ -38,10 +43,10 @@ type RoleKind = (typeof schema.conferenceRole.$inferSelect)['kind'];
  * (`paperVersionPermissions.ts`, `paperReviewPermissions.ts`).
  */
 export function registerPaperAbilities() {
-	abilityBuilder.paper.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.paper.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// The linked CHASE takes accepted working papers over as drafts (`docs/plans/chase-link.md`).
-	abilityBuilder.paper.allow('read').when(
+	abilities.paper.allow('read').when(
 		linkedChase({
 			where: {
 				type: 'WORKING_PAPER' as const,
@@ -55,8 +60,8 @@ export function registerPaperAbilities() {
 	);
 
 	// Authors read and update their own papers, and delete one while it is still a draft.
-	abilityBuilder.paper.allow(['read', 'update']).when(liveWhere(authoredPaper));
-	abilityBuilder.paper.allow('delete').when(
+	abilities.paper.allow(['read', 'update']).when(liveWhere(authoredPaper));
+	abilities.paper.allow('delete').when(
 		liveWhere((args) => {
 			const own = authoredPaper(args);
 			return own && { ...own, status: 'DRAFT' as const };
@@ -67,22 +72,22 @@ export function registerPaperAbilities() {
 	// coordinator, content lead) reads and updates the conference's papers, drafts included - the
 	// reviewer edit mode. Only the text: the status is the author's (`assertCanUpdatePaper`), the
 	// verdicts go through reviews. It also deletes any paper of its conference, drafts or not.
-	abilityBuilder.paper
+	abilities.paper
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => paperOfTeamConference({ ...args, roles: PAPER_ROLES })));
 
 	// Supervisors read the submitted (non-draft) papers of the delegations they supervise.
-	abilityBuilder.paper.allow('read').when(liveWhere(submittedPaperOfSupervisedDelegation));
+	abilities.paper.allow('read').when(liveWhere(submittedPaperOfSupervisedDelegation));
 
 	// Delegates read the submitted (non-draft) papers of their own delegation.
-	abilityBuilder.paper.allow('read').when(liveWhere(submittedPaperOfOwnDelegation));
+	abilities.paper.allow('read').when(liveWhere(submittedPaperOfOwnDelegation));
 
 	// Everybody with a seat (`seatedConferenceIds`) reads every submitted paper of the conference,
 	// the paper hub's "conference papers". A paper tells which delegation holds which role, hence
 	// only once the assignment is released. Not who of the delegation wrote it, nor its status,
 	// which is the reviewers' verdict (and a masked non-null column cannot be selected: the
 	// conference view does not ask for it).
-	abilityBuilder.paper.allow('read').when(
+	abilities.paper.allow('read').when(
 		liveRule((args) => {
 			const where = submittedPaperOfSeatConference(args);
 			return where && { where, columns: { status: false, authorParticipantId: false } };
@@ -391,8 +396,7 @@ export async function assertCanUpdatePaper({
 }) {
 	const paper = await db.query.paper
 		.findFirst({
-			...(await ctx.abilities.paper.filter('update')).merge({ where: { id: paperId } }).query
-				.single,
+			where: await allowed({ ctx, table: 'paper', action: 'update', where: { id: paperId } }),
 			columns: { id: true },
 			with: { authorParticipant: { columns: { userId: true } } }
 		})

@@ -1,4 +1,4 @@
-import type { AdministrativestatusEnum } from '#lib/api/rumbleClient/client';
+import type { AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 import type * as schema from '#api/db/schema/index';
 
 /**
@@ -25,7 +25,7 @@ export default function getSimplifiedPostalStatus({
 		| null;
 	ofAge?: boolean;
 }) {
-	const statuus: AdministrativestatusEnum[] = [];
+	const statuus: AdministrativeStatusEnum[] = [];
 
 	statuus.push(participantStatus?.termsAndConditions ?? 'PENDING');
 	if (!ofAge) statuus.push(participantStatus?.guardianConsent ?? 'PENDING');

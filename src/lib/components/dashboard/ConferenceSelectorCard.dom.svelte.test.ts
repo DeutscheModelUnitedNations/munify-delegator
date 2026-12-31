@@ -4,7 +4,7 @@ import { m } from '#lib/paraglide/messages';
 
 const { conferences } = vi.hoisted(() => ({ conferences: vi.fn() }));
 
-vi.mock('#lib/api/rumbleClient/client', () => ({ client: { liveQuery: { conferences } } }));
+vi.mock('#lib/api/rumbleClient/client', () => ({ client: { subscribe: { conferences } } }));
 vi.mock('#lib/state/currentUser.svelte.js', () => ({
 	getOptionalCurrentUser: async () => ({ sub: 'user-1', isAdmin: false })
 }));

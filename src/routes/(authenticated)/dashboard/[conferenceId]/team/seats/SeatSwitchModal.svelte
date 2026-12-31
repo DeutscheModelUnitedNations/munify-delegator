@@ -32,7 +32,7 @@
 	const targetDelegationId = $derived(target?.delegationId);
 
 	function fetchDelegations(ids: string[]) {
-		return client.liveQuery.delegations({
+		return client.subscribe.delegations({
 			__args: { where: { id: { in: ids } } },
 			id: true,
 			assignedRole: { kind: true, name: true, nation: { alpha3Code: true } },

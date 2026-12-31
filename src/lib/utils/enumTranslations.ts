@@ -1,14 +1,14 @@
 import type {
-	CalendarentrycolorEnum,
-	PaperreviewanonymousasEnum,
-	PaperstatusEnum,
-	PapertypeEnum
+	CalendarEntryColorEnum,
+	PaperReviewAnonymousAsEnum,
+	PaperStatusEnum,
+	PaperTypeEnum
 } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import type { RegionalGroup } from '#lib/helpers/seatPlanning/unMembers';
 import type { RegionalBaseline } from '#lib/helpers/seatPlanning/baselines';
 
-export function translatePaperStatus(paperStatus: PaperstatusEnum) {
+export function translatePaperStatus(paperStatus: PaperStatusEnum) {
 	switch (paperStatus) {
 		case 'DRAFT':
 			return m.paperStatusDraft();
@@ -25,7 +25,7 @@ export function translatePaperStatus(paperStatus: PaperstatusEnum) {
 	}
 }
 
-export function translatePaperType(paperType: PapertypeEnum) {
+export function translatePaperType(paperType: PaperTypeEnum) {
 	switch (paperType) {
 		case 'POSITION_PAPER':
 			return m.paperTypePositionPaper();
@@ -36,7 +36,7 @@ export function translatePaperType(paperType: PapertypeEnum) {
 	}
 }
 
-export function translateCalendarEntryColor(color: CalendarentrycolorEnum) {
+export function translateCalendarEntryColor(color: CalendarEntryColorEnum) {
 	switch (color) {
 		case 'SESSION':
 			return m.calendarSession();
@@ -191,7 +191,7 @@ export function translateRegionalBaseline(baseline: RegionalBaseline) {
 	return regionalBaselineLabels[baseline]();
 }
 
-const paperReviewAnonymousAsLabels: Record<PaperreviewanonymousasEnum, () => string> = {
+const paperReviewAnonymousAsLabels: Record<PaperReviewAnonymousAsEnum, () => string> = {
 	SECRETARIAT: m.paperReviewSignatureSecretariat,
 	RESEARCH_SERVICE: m.paperReviewSignatureResearchService,
 	CUSTOM: m.paperReviewSignatureCustom
@@ -202,9 +202,9 @@ export const PAPER_REVIEW_ANONYMOUS_AS = [
 	'SECRETARIAT',
 	'RESEARCH_SERVICE',
 	'CUSTOM'
-] as const satisfies readonly PaperreviewanonymousasEnum[];
+] as const satisfies readonly PaperReviewAnonymousAsEnum[];
 
-export function translatePaperReviewAnonymousAs(anonymousAs: PaperreviewanonymousasEnum) {
+export function translatePaperReviewAnonymousAs(anonymousAs: PaperReviewAnonymousAsEnum) {
 	return paperReviewAnonymousAsLabels[anonymousAs]();
 }
 
@@ -213,7 +213,7 @@ export function reviewSignature({
 	anonymousAs,
 	anonymousName
 }: {
-	anonymousAs: PaperreviewanonymousasEnum;
+	anonymousAs: PaperReviewAnonymousAsEnum;
 	anonymousName: string | null | undefined;
 }) {
 	return anonymousAs === 'CUSTOM' && anonymousName

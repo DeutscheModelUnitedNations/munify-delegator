@@ -26,8 +26,8 @@
 	});
 
 	const sessions = $derived(
-		await client.liveQuery.attendanceSessions({
-			__args: { where: { conferenceId: { eq: conferenceId }, mode: 'CHECK' } },
+		await client.subscribe.attendanceSessions({
+			__args: { where: { conferenceId: { eq: conferenceId }, mode: { eq: 'CHECK' } } },
 			entryCount: true
 		})
 	);

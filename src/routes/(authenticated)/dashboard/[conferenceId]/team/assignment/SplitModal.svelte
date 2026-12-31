@@ -3,10 +3,17 @@
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import codenamize from '#lib/helpers/codenamize';
 	import { m } from '#lib/paraglide/messages';
-	import type { DragDropState } from '@thisux/sveltednd';
+	import { droppable, type DragDropState } from '@thisux/sveltednd';
 	import { untrack } from 'svelte';
 	import type { BoardDelegation } from './board';
-	import { evenDivisions, initialParts, partsOf, quickSplit, withoutPart } from './split';
+	import {
+		evenDivisions,
+		initialParts,
+		intoNewPart,
+		partsOf,
+		quickSplit,
+		withoutPart
+	} from './split';
 	import SplitPart from './SplitPart.svelte';
 
 	/** Splits a delegation into parts that are assigned on their own, by picking a part per member. */
@@ -26,9 +33,17 @@
 	let draggedId = $state<string | undefined>();
 
 	const binContainer = (part: number) => `split-part-${part}`;
+	/** The "add part" tile: a member dropped there opens a new part. */
+	const newPartContainer = 'split-part-new';
 
 	function onDrop(dropState: DragDropState<{ id: string }>) {
 		draggedId = undefined;
+		if (dropState.targetContainer === newPartContainer) {
+			const next = intoNewPart({ partOf, memberId: dropState.draggedItem.id, count: partCount });
+			partOf = next.partOf;
+			partCount = next.count;
+			return;
+		}
 		const part = parts.findIndex((_, index) => binContainer(index) === dropState.targetContainer);
 		if (part >= 0) partOf[dropState.draggedItem.id] = part;
 	}
@@ -105,11 +120,19 @@
 		{/each}
 		{#if partCount < members.length}
 			<button
-				class="border-base-content/30 text-base-content/60 hover:border-primary hover:text-primary hover:bg-primary/5 flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed transition-colors"
+				use:droppable={{
+					container: newPartContainer,
+					callbacks: { onDrop },
+					attributes: { dragOverClass: 'border-primary! text-primary! bg-primary/10!' }
+				}}
+				class="flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-box border-2 border-dashed px-2 text-center transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary {draggedId
+					? 'border-primary/60 text-primary'
+					: 'border-base-content/30 text-base-content/60'}"
 				onclick={() => partCount++}
 			>
 				<i aria-hidden="true" class="ph-duotone ph-plus text-2xl"></i>
 				<span class="text-sm font-semibold">{m.assignmentAddPart()}</span>
+				<span class="text-xs">{m.assignmentAddPartDropHint()}</span>
 			</button>
 		{/if}
 	</div>

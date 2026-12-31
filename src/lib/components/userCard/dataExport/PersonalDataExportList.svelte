@@ -11,7 +11,7 @@
 	let { userId }: Props = $props();
 
 	const exports = $derived(
-		await client.liveQuery.personalDataExports({
+		await client.subscribe.personalDataExports({
 			__args: { userId },
 			createdAt: true,
 			locale: true,

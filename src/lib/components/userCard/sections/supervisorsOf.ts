@@ -17,18 +17,18 @@ export async function fetchSupervisors({
 		where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 	};
 	const [student, delegationMembers, singleParticipants] = await Promise.all([
-		client.liveQuery.user({
+		client.subscribe.user({
 			__args: { id: userId },
 			id: true,
 			givenName: true,
 			familyName: true
 		}),
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: forUser,
 			id: true,
 			supervisors: supervisorSelection
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: forUser,
 			id: true,
 			supervisors: supervisorSelection

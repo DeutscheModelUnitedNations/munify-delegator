@@ -1,10 +1,10 @@
 <script lang="ts">
-	import type { ReviewhelpstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { ReviewHelpStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 
 	/** Whether reviewers of an agenda item want help, as a button that cycles through the options. */
 	interface Props {
-		status: ReviewhelpstatusEnum;
+		status: ReviewHelpStatusEnum;
 		onCycle: () => void;
 		/** The guided tour's anchor, set on the toggles that are on screen */
 		tourAnchor?: string;
@@ -28,7 +28,7 @@
 			tip: () => m.reviewHelpStatusTooltip(),
 			icon: 'ph-question text-base-content/30'
 		}
-	} satisfies Record<ReviewhelpstatusEnum, { tooltip: string; tip: () => string; icon: string }>;
+	} satisfies Record<ReviewHelpStatusEnum, { tooltip: string; tip: () => string; icon: string }>;
 
 	const current = $derived(appearance[status]);
 </script>

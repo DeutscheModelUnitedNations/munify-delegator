@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import { getLocale } from '#lib/paraglide/runtime';
 
@@ -23,7 +23,7 @@ export function formatDateRange({
 	return `${formatDate(start)} – ${formatDate(end)}`;
 }
 
-const stateLabels: Record<ConferencestateEnum, () => string> = {
+const stateLabels: Record<ConferenceStateEnum, () => string> = {
 	PRE: m.conferenceStatusPre,
 	PARTICIPANT_REGISTRATION: m.conferenceStatusParticipantRegistration,
 	PREPARATION: m.conferenceStatusPreparation,
@@ -31,7 +31,7 @@ const stateLabels: Record<ConferencestateEnum, () => string> = {
 	POST: m.conferenceStatusPost
 };
 
-const stateColors: Record<ConferencestateEnum, string> = {
+const stateColors: Record<ConferenceStateEnum, string> = {
 	PRE: 'badge-neutral',
 	PARTICIPANT_REGISTRATION: 'badge-info',
 	PREPARATION: 'badge-warning',
@@ -40,6 +40,6 @@ const stateColors: Record<ConferencestateEnum, string> = {
 };
 
 /** The state's label; a state the client does not know yet shows as it is. */
-export const translateState = (state: ConferencestateEnum) => stateLabels[state]?.() ?? state;
+export const translateState = (state: ConferenceStateEnum) => stateLabels[state]?.() ?? state;
 
-export const getStateColor = (state: ConferencestateEnum) => stateColors[state] ?? 'badge-ghost';
+export const getStateColor = (state: ConferenceStateEnum) => stateColors[state] ?? 'badge-ghost';

@@ -15,9 +15,9 @@
 
 	async function fetchTexts({ delegationId, singleParticipantId }: Props) {
 		if (delegationId !== undefined)
-			return client.liveQuery.delegation({ __args: { id: delegationId }, ...selection });
+			return client.subscribe.delegation({ __args: { id: delegationId }, ...selection });
 		if (singleParticipantId !== undefined)
-			return client.liveQuery.singleParticipant({
+			return client.subscribe.singleParticipant({
 				__args: { id: singleParticipantId },
 				...selection
 			});

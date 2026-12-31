@@ -9,6 +9,7 @@ import {
 	E2E_PAYMENT_ADMIN_ID,
 	E2E_PREP_PARTICIPANT_USER_ID
 } from '../seed/seed';
+import { codeOf } from '../support/errors';
 
 // Managing somebody's login at the identity provider: participant care, for the people it may
 // impersonate, in person only (never while impersonating). These pin down who is refused, before
@@ -16,15 +17,13 @@ import {
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { extensions?: { code?: string } }[];
+	errors?: { extensions?: object }[];
 };
 
 async function graphql(page: Page, query: string): Promise<GraphQLResult> {
 	const res = await page.request.post('/api/graphql', { data: { query } });
 	return res.json();
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 const canManage = (page: Page, userId: string) =>
 	graphql(

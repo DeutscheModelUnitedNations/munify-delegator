@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
 	LIVE_CODE_VALIDITY_SECONDS,
 	looksLikeSignedCode,
+	namesParticipant,
 	parseSignedCode,
 	signClaims,
 	signedCodeLink,
@@ -9,6 +10,7 @@ import {
 	type SignedCodeClaims
 } from './signedCode';
 import { fromScannerSafe, toScannerSafe } from './scannerSafeText';
+import { MAX_LETTER_PEOPLE } from './invitationLetterClaim';
 
 const NOW = Date.UTC(2026, 10, 8, 9, 0, 0);
 const issuedAt = NOW / 1000;
@@ -210,5 +212,47 @@ describe('NSA cards', () => {
 		const code = await sign({ claims: card });
 		const link = signedCodeLink({ origin: 'https://delegator.example', code });
 		expect(parseSignedCode(link)?.claims).toEqual(card);
+	});
+});
+
+describe('invitation letters', () => {
+	const letter: SignedCodeClaims = {
+		kind: 'invitationLetter',
+		issuedAt,
+		letter: {
+			t: 'Model United Nations Baden-Württemberg 2027',
+			s: Date.UTC(2027, 4, 13),
+			e: Date.UTC(2027, 4, 17),
+			r: 'Maria Kowalska',
+			g: 'Felix Beispiel',
+			p: [['Maria Kowalska', 3684], ['李 小龍']]
+		}
+	};
+
+	test('a letter verifies and states whom it names, and names no participant', async () => {
+		const code = await sign({ claims: letter });
+		const checked = await verifySignedCode({ text: code, keys, now: NOW });
+		expect(checked).toEqual({ valid: true, claims: letter, code });
+		expect(checked.valid && namesParticipant(checked.claims)).toBe(false);
+		expect(namesParticipant(print)).toBe(true);
+	});
+
+	test('a letter keeps counting for years, as a printed letter does', async () => {
+		const code = await sign({ claims: letter });
+		const yearsLater = NOW + 5 * 365 * 24 * 3600 * 1000;
+		expect(await verifySignedCode({ text: code, keys, now: yearsLater })).toMatchObject({
+			valid: true
+		});
+	});
+
+	test('a letter naming as many people as allowed still fits a QR code', async () => {
+		const p = Array.from({ length: MAX_LETTER_PEOPLE }, (_, index): [string, number] => [
+			// 40 characters, longer than nearly every name
+			`Bartholomäus von Hohenstein-Wildenfel ${String(index).padStart(2, '0')}`,
+			14000 + index
+		]);
+		const code = await sign({ claims: { ...letter, letter: { ...letter.letter, p } } });
+		// a version 40 QR code holds 3391 alphanumeric characters at error correction M
+		expect(signedCodeLink({ origin: 'https://delegator.dmun.de', code }).length).toBeLessThan(3391);
 	});
 });

@@ -15,7 +15,7 @@ export function fetchParticipantStatus({
 	userId: string;
 	conferenceId: string;
 }) {
-	return client.liveQuery.conferenceParticipants({
+	return client.subscribe.conferenceParticipants({
 		__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
 		id: true,
 		paymentStatus: true,
@@ -57,8 +57,8 @@ export async function fetchStatusWithAge({
 }) {
 	const [statuses, user, conference] = await Promise.all([
 		fetchParticipantStatus({ userId, conferenceId }),
-		client.liveQuery.user({ __args: { id: userId }, id: true, birthday: true }),
-		client.liveQuery.conference({
+		client.subscribe.user({ __args: { id: userId }, id: true, birthday: true }),
+		client.subscribe.conference({
 			__args: { id: conferenceId },
 			id: true,
 			startConference: true,

@@ -1,4 +1,4 @@
-import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * What makes a paper the one an author is about to write again: their own, for the same
@@ -11,7 +11,7 @@ export interface ExistingPaperKey {
 	/** The author: the caller. */
 	userId: string;
 	delegationId: string;
-	type: PapertypeEnum;
+	type: PaperTypeEnum;
 	/** The chosen agenda item; empty while none is picked. Ignored for introduction papers. */
 	agendaItemId?: string | null;
 }
@@ -24,8 +24,8 @@ export function existingPaperWhere({ userId, delegationId, type, agendaItemId }:
 	const own = {
 		delegationId: { eq: delegationId },
 		author: { id: { eq: userId } },
-		type,
-		NOT: { status: 'NOT_REVIEWED' as const }
+		type: { eq: type },
+		NOT: { status: { eq: 'NOT_REVIEWED' as const } }
 	};
 	if (type === 'INTRODUCTION_PAPER') return { ...own, agendaItemId: { isNull: true } };
 	if (!agendaItemId) return undefined;

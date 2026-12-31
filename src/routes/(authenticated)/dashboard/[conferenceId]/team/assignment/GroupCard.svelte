@@ -2,7 +2,14 @@
 	import PrioritizedMark from './PrioritizedMark.svelte';
 	import BusyOverlay from './BusyOverlay.svelte';
 	import { delegationSchoolsLabel } from '#lib/helpers/delegationSchools';
-	import { canSplit, cardBorder, wishList, wishStatus, type BoardReviewRow } from './boardState';
+	import {
+		canSplit,
+		cardBorder,
+		wishList,
+		wishStatus,
+		wishesSpotlitRole,
+		type BoardReviewRow
+	} from './boardState';
 	import type { AssignmentGroup } from '#lib/assignment/state';
 	import StarRating from '#lib/components/StarRating.svelte';
 	import formatNames from '#lib/helpers/formatNames';
@@ -15,6 +22,7 @@
 	import GroupBadges from './GroupBadges.svelte';
 	import { sightingHref } from '#lib/helpers/sightingLink';
 	import PreviousParticipations from './sighting/PreviousParticipations.svelte';
+	import { SPOTLIT_CARD, SPOTLIT_WISH } from './spotlight.svelte';
 
 	/**
 	 * One group on the board: a delegation, a part of a split one, or a single participant turned
@@ -34,6 +42,8 @@
 		fluid?: boolean;
 		/** A change to the card is on its way: it shows a spinner and cannot be dragged. */
 		busy?: boolean;
+		/** The role under the pointer: the card stands out if it wishes for it. */
+		spotlightRoleId?: string;
 	}
 
 	let {
@@ -47,7 +57,8 @@
 		onSplit,
 		onUndoSplit,
 		fluid = false,
-		busy = false
+		busy = false,
+		spotlightRoleId
 	}: Props = $props();
 
 	/** The people in the group, the head delegate first. */
@@ -78,7 +89,7 @@
 		onSplit: canSplit(group) ? onSplit : undefined,
 		onUndoSplit: group.part ? onUndoSplit : undefined
 	});
-	/** Every wish, the one matching the current role first, then by rank. */
+	/** Every wish in the delegation's order; the one matching the current role is marked. */
 	const wishes = $derived(
 		wishList({
 			wishes: delegation?.appliedForRoles,
@@ -89,8 +100,14 @@
 	);
 	/** Holds a role, but none of the wishes is it. */
 	const unwished = $derived(wish !== undefined && wish.rank === undefined);
-	const wishTone = (matches: boolean) =>
-		matches ? 'text-success font-semibold' : unwished ? 'text-warning' : 'text-base-content/60';
+	const spotlit = $derived(
+		wishesSpotlitRole({ wishRoleIds: wishes.map((item) => item.key), spotlightRoleId })
+	);
+	const wishTone = ({ key, matches }: { key: string; matches: boolean }) => {
+		if (key === spotlightRoleId) return SPOTLIT_WISH;
+		if (matches) return 'text-success font-semibold';
+		return unwished ? 'text-warning' : 'text-base-content/60';
+	};
 	/** Under the names: the school, or for a delegation its members' schools. */
 	const subtitle = $derived(
 		single ? single.school?.name : delegation && delegationSchoolsLabel(delegation.members)
@@ -107,7 +124,7 @@
 	ondragstart={() => onDragChange?.(true)}
 	ondragend={() => onDragChange?.(false)}
 	aria-busy={busy}
-	class="bg-base-100 relative flex {fluid
+	class="relative flex {spotlit ? SPOTLIT_CARD : 'bg-base-100'} {fluid
 		? 'w-full'
 		: 'w-44'} cursor-grab flex-col gap-1.5 rounded-box border p-2 text-xs shadow-sm pointer-coarse:touch-pan-y! {cardBorder(
 		{ review, pending: group.pending }
@@ -133,7 +150,8 @@
 	{#if wishes.length > 0}
 		<ul class="flex flex-col gap-0.5">
 			{#each wishes as item (item.key)}
-				<li class="flex items-center gap-1 {wishTone(item.matches)}" title={item.name}>
+				<li class="flex items-center gap-1 {wishTone(item)}" title={item.name}>
+					<span class="w-3 shrink-0 text-right tabular-nums opacity-70">{item.rank}.</span>
 					{#if item.matches}
 						<i aria-hidden="true" class="ph-duotone ph-check-circle shrink-0"></i>
 					{:else if unwished}

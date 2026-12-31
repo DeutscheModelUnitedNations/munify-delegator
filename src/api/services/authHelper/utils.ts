@@ -5,8 +5,9 @@
  * Every helper that queries takes a `tx` (default `db`) to run inside a transaction.
  */
 import { db, schema, type Transaction } from '#api/db/db';
-import { sql, type SQL, type TableFilter } from 'drizzle-orm';
-import type { PgUpdateSetSource } from 'drizzle-orm/pg-core';
+import { and, sql, type AnyTableFilter, type SQL, type TableFilter } from 'drizzle-orm';
+import { rowsMatching } from '#api/db/whereRows';
+import type { PgTable, PgUpdateSetSource } from 'drizzle-orm/pg-core';
 import type { ApiContext } from '#api/rumble';
 import type { Context } from '#api/context';
 import { m } from '#lib/paraglide/messages';
@@ -76,16 +77,72 @@ export function grantWhere<W extends object>(filter: W | undefined) {
 
 type RowAction = 'read' | 'update' | 'delete';
 
-/** The tables whose rows have an `id` column, by the names their abilities go by. */
-type TableWithId = {
-	[K in keyof ApiContext['abilities']]: (typeof schema)[K] extends { id: unknown } ? K : never;
-}[keyof ApiContext['abilities']];
+/** The tables by the names their abilities go by, without the views. */
+type SchemaKey = keyof ApiContext['guarded'] & keyof typeof schema;
+type Table = { [K in SchemaKey]: (typeof schema)[K] extends PgTable ? K : never }[SchemaKey];
 
-type IdFilterable = {
-	filter(action: RowAction): Promise<{
-		merge(filter: { where: { id: string } }): { sql: { where: SQL | undefined } };
-	}>;
-};
+/** Those of them whose rows have an `id` column. */
+type TableWithId = {
+	[K in Table]: (typeof schema)[K] extends { id: unknown } ? K : never;
+}[Table];
+
+type FilterOf<K extends Table> = TableFilter<(typeof schema)[K]>;
+
+/** The condition of the rows the caller may `action`, for a query on the table or an alias of it. */
+function rowsAllowed({
+	ctx,
+	table,
+	action
+}: {
+	ctx: ApiContext;
+	table: Table;
+	action: RowAction;
+}): Promise<(table?: PgTable) => SQL | undefined> {
+	const tables: Record<Table, { sql: (action: RowAction) => Promise<() => SQL | undefined> }> =
+		ctx.guarded;
+	return tables[table].sql(action);
+}
+
+/**
+ * A relational `where` for `db.query`: the rows matching `where` that the caller may `action`. It
+ * limits rows, not columns: what a rule masks is in the result, so nothing of it may go out by
+ * another way than the row's key.
+ */
+export async function allowed<K extends Table, W extends object>({
+	ctx,
+	table,
+	action,
+	where
+}: {
+	ctx: ApiContext;
+	table: K;
+	action: RowAction;
+	where: W;
+}) {
+	return { AND: [where, { RAW: await ctx.guarded[table].sql(action) }] };
+}
+
+/** `allowed` as SQL, for a statement that is no relational query. */
+export async function allowedSql<K extends Table>(args: {
+	ctx: ApiContext;
+	table: K;
+	action: RowAction;
+	where: FilterOf<K>;
+}): Promise<SQL | undefined>;
+export async function allowedSql({
+	ctx,
+	table,
+	action,
+	where
+}: {
+	ctx: ApiContext;
+	table: Table;
+	action: RowAction;
+	where: AnyTableFilter;
+}) {
+	const may = await rowsAllowed({ ctx, table, action });
+	return and(may(), rowsMatching({ table: schema[table], filter: where }));
+}
 
 /**
  * A SQL `where` matching the row `id` of `table` only if the caller may `action` it, for writing
@@ -95,7 +152,14 @@ type IdFilterable = {
  * filter object, not SQL: a prebuilt condition names the table directly and breaks wherever the
  * relational API aliases it.
  */
-async function whereAllowed<K extends TableWithId>({
+async function whereAllowed<K extends TableWithId>(args: {
+	ctx: ApiContext;
+	table: K;
+	action: RowAction;
+	id: string;
+	extra?: FilterOf<K>;
+}): Promise<SQL | undefined>;
+async function whereAllowed({
 	ctx,
 	table,
 	action,
@@ -103,14 +167,13 @@ async function whereAllowed<K extends TableWithId>({
 	extra
 }: {
 	ctx: ApiContext;
-	table: K;
+	table: TableWithId;
 	action: RowAction;
 	id: string;
-	extra?: TableFilter<(typeof schema)[K]>;
+	extra?: object;
 }) {
-	const ability: IdFilterable = ctx.abilities[table];
-	// `id` last, so `extra` can never widen the match to another row
-	return (await ability.filter(action)).merge({ where: { ...extra, id } }).sql.where;
+	const may = await rowsAllowed({ ctx, table, action });
+	return and(may(), rowsMatching({ table: schema[table], filter: { ...extra, id: { eq: id } } }));
 }
 
 /**

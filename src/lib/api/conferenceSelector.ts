@@ -5,7 +5,7 @@ import { client } from '#lib/api/rumbleClient/client';
  * caller is a member of plus those currently open for registration.
  */
 export function fetchSelectableConferences() {
-	return client.liveQuery.conferences({
+	return client.subscribe.conferences({
 		__args: { orderBy: { startConference: 'asc' } },
 		id: true,
 		title: true,
@@ -16,7 +16,7 @@ export function fetchSelectableConferences() {
 
 /** The caller's team roles in every conference, to tell which team pages they may open where */
 export function fetchMyTeamRoles(userId: string) {
-	return client.liveQuery.teamMembers({
+	return client.subscribe.teamMembers({
 		__args: { where: { userId: { eq: userId } } },
 		conferenceId: true,
 		role: true

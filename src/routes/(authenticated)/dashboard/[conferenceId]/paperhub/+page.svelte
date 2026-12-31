@@ -17,12 +17,13 @@
 	import type { PageProps } from './$types';
 
 	let { params: routeParams }: PageProps = $props();
+	// A string, not `routeParams.conferenceId` in the queries: every navigation, one that only changes the
+	// query included, brings a fresh `params`, and live queries created anew then can loop Svelte
+	// forever (sveltejs/svelte#19265), which froze the tab.
+	const conferenceId = $derived(routeParams.conferenceId);
 
 	const [participation, myRoles] = $derived(
-		await Promise.all([
-			fetchMyParticipation(routeParams.conferenceId),
-			fetchMyPaperHubRoles(routeParams.conferenceId)
-		])
+		await Promise.all([fetchMyParticipation(conferenceId), fetchMyPaperHubRoles(conferenceId)])
 	);
 
 	let access = $derived(paperHubAccess({ participation, roles: myRoles }));
@@ -87,12 +88,12 @@
 	</div>
 
 	{#if currentView === 'team' && isTeamMember}
-		<PaperHubOverview conferenceId={routeParams.conferenceId} />
+		<PaperHubOverview {conferenceId} />
 	{:else if currentView === 'supervisor' && isSupervisor}
-		<SupervisorPaperHubView conferenceId={routeParams.conferenceId} />
+		<SupervisorPaperHubView {conferenceId} />
 	{:else if currentView === 'global' && isParticipant}
-		<GlobalPapersView conferenceId={routeParams.conferenceId} />
+		<GlobalPapersView {conferenceId} />
 	{:else if isPaperAuthor}
-		<ParticipantPaperView conferenceId={routeParams.conferenceId} {isNSA} />
+		<ParticipantPaperView {conferenceId} {isNSA} />
 	{/if}
 </div>

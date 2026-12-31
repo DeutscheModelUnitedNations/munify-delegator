@@ -27,7 +27,7 @@
 	} = $props();
 
 	const resolution = $derived(
-		await client.liveQuery.resolution({
+		await client.subscribe.resolution({
 			__args: { id: resolutionId },
 			title: true,
 			committeeId: true,

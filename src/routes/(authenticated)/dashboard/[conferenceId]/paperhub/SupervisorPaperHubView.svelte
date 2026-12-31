@@ -33,7 +33,7 @@
 	const supervisedDelegationIds = $derived(myRoles.supervisedDelegationIds.join(','));
 	const delegations = $derived(
 		supervisedDelegationIds
-			? await client.liveQuery.delegations({
+			? await client.subscribe.delegations({
 					__args: { where: { id: { in: supervisedDelegationIds.split(',') } } },
 					assignedRole: assignedRoleSelection
 				})

@@ -1,4 +1,4 @@
-import { schemaBuilder, type ApiContext } from '#api/rumble';
+import { mutationField, type ApiContext } from '#api/rumble';
 import { assertCanHaveCalendarFeed } from './calendarFeedPermissions';
 import { ensureCalendarFeed, resetCalendarFeed } from './calendarFeedService';
 import { calendarFeedToken } from './calendarFeedToken';
@@ -26,18 +26,18 @@ async function callerFeedUrl({
 const feedDescription =
 	'Calendar apps subscribe to it without signing in, so it is secret: whoever has it reads the schedule as the caller does. For the caller acting for themselves (FORBIDDEN while impersonating) in a conference whose schedule they read (NOT_FOUND otherwise).';
 
-schemaBuilder.mutationFields((t) => ({
-	calendarFeedUrl: t.string({
-		description: `The caller's subscription link to the conference's schedule (an iCalendar feed), made on first use. ${feedDescription}`,
-		args: { conferenceId: t.arg.id({ required: true }) },
-		resolve: (_root, args, ctx) =>
-			callerFeedUrl({ ctx, conferenceId: args.conferenceId, write: ensureCalendarFeed })
-	}),
+mutationField('calendarFeedUrl', {
+	type: 'String',
+	description: `The caller's subscription link to the conference's schedule (an iCalendar feed), made on first use. ${feedDescription}`,
+	args: { conferenceId: 'ID' },
+	resolve: ({ args, context: ctx }) =>
+		callerFeedUrl({ ctx, conferenceId: args.conferenceId, write: ensureCalendarFeed })
+});
 
-	resetCalendarFeedUrl: t.string({
-		description: `Replaces the caller's subscription link to the conference's schedule with a new one; the old one stops working. ${feedDescription}`,
-		args: { conferenceId: t.arg.id({ required: true }) },
-		resolve: (_root, args, ctx) =>
-			callerFeedUrl({ ctx, conferenceId: args.conferenceId, write: resetCalendarFeed })
-	})
-}));
+mutationField('resetCalendarFeedUrl', {
+	type: 'String',
+	description: `Replaces the caller's subscription link to the conference's schedule with a new one; the old one stops working. ${feedDescription}`,
+	args: { conferenceId: 'ID' },
+	resolve: ({ args, context: ctx }) =>
+		callerFeedUrl({ ctx, conferenceId: args.conferenceId, write: resetCalendarFeed })
+});

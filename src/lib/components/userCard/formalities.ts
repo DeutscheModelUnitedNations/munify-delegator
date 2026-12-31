@@ -1,16 +1,16 @@
 import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
+	AdministrativeStatusEnum,
+	MediaConsentStatusEnum
 } from '#lib/api/rumbleClient/client';
 import { ofAgeAtConference } from '#lib/helpers/ageChecker';
 
 /** The statuses of a `conferenceParticipant` row that have to be settled before the conference. */
 export interface FormalityStatuses {
-	paymentStatus: AdministrativestatusEnum;
-	termsAndConditions: AdministrativestatusEnum;
-	guardianConsent: AdministrativestatusEnum;
-	mediaConsent: AdministrativestatusEnum;
-	mediaConsentStatus: MediaconsentstatusEnum;
+	paymentStatus: AdministrativeStatusEnum;
+	termsAndConditions: AdministrativeStatusEnum;
+	guardianConsent: AdministrativeStatusEnum;
+	mediaConsent: AdministrativeStatusEnum;
+	mediaConsentStatus: MediaConsentStatusEnum;
 }
 
 export type FormalityKey = keyof FormalityStatuses;
@@ -20,7 +20,7 @@ export interface Formality {
 	state: 'done' | 'pending' | 'problem';
 }
 
-const STATE: Record<AdministrativestatusEnum, Formality['state']> = {
+const STATE: Record<AdministrativeStatusEnum, Formality['state']> = {
 	DONE: 'done',
 	PENDING: 'pending',
 	PROBLEM: 'problem',

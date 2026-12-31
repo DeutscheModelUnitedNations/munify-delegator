@@ -28,7 +28,7 @@
 	}: Props = $props();
 
 	const surveyQuestions = $derived(
-		await client.liveQuery.surveyQuestions({
+		await client.subscribe.surveyQuestions({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { createdAt: 'asc' }

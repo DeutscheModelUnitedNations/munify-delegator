@@ -13,7 +13,7 @@
 	let { delegationId }: Props = $props();
 
 	const delegation = $derived(
-		await client.liveQuery.delegation({ __args: { id: delegationId }, entryCode: true })
+		await client.subscribe.delegation({ __args: { id: delegationId }, entryCode: true })
 	);
 </script>
 

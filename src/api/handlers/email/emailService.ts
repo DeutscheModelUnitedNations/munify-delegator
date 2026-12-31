@@ -3,7 +3,7 @@ import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { toLocale, type Locale } from '#lib/paraglide/runtime';
 import { hasNoSwitch, isAlwaysSent } from '#lib/helpers/emailKinds';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { z } from 'zod';
 import type { EmailKind } from './dueEmails';
 import type { EmailTextOverride } from './emailText';

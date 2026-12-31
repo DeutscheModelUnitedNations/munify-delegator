@@ -14,7 +14,7 @@
 	const conferenceId = untrack(() => params.conferenceId);
 
 	const conference = $derived(
-		await client.liveQuery.conference({ __args: { id: conferenceId }, mcpEnabled: true })
+		await client.subscribe.conference({ __args: { id: conferenceId }, mcpEnabled: true })
 	);
 </script>
 

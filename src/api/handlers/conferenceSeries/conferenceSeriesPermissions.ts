@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import { isSystemAdmin, systemAdmin } from '#api/services/authHelper/rules';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
@@ -8,8 +8,8 @@ import { m } from '#lib/paraglide/messages';
  * reads them, as the conference settings and the guide's scopes show them.
  */
 export function registerConferenceSeriesAbilities() {
-	abilityBuilder.conferenceSeries.allow('read');
-	abilityBuilder.conferenceSeries.allow(['update', 'delete']).when(systemAdmin);
+	abilities.conferenceSeries.allow('read');
+	abilities.conferenceSeries.allow(['update', 'delete']).when(systemAdmin);
 }
 
 /** Refuses (FORBIDDEN) anybody but a system admin. */

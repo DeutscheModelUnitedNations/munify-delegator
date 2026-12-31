@@ -1,7 +1,7 @@
 import { db } from '#api/db/db';
 import type { ApiContext } from '#api/rumble';
 import { assertTeamPermission, teamConference } from '#api/services/authHelper/rules';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /** Refuses (FORBIDDEN) unless the caller manages the conference's participants. */
 export function assertCanIssueNsaCards({

@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	caredForVia,
@@ -11,9 +11,9 @@ import {
 	type RuleArgs,
 	systemAdmin
 } from '#api/services/authHelper/rules';
-import { callerUserId, callerAsParticipant } from '#api/services/authHelper/utils';
+import { allowed, callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /** The column masked from participants until release: the single participant's assigned role. */
 const SINGLE_PARTICIPANT_ASSIGNMENT = { assignedRoleId: false } as const;
@@ -38,7 +38,7 @@ function supervisedRegistrations({ ctx, facts }: RuleArgs) {
 function registerParticipantReads(
 	registrations: (args: RuleArgs) => readonly { id: string; conferenceId: string }[] | undefined
 ) {
-	abilityBuilder.singleParticipant.allow('read').when(
+	abilities.singleParticipant.allow('read').when(
 		liveRule((args) => {
 			const rows = registrations(args);
 			return maskedUntilRelease({
@@ -47,7 +47,7 @@ function registerParticipantReads(
 			});
 		})
 	);
-	abilityBuilder.singleParticipant.allow('read').when(
+	abilities.singleParticipant.allow('read').when(
 		liveWhere((args) => {
 			const rows = registrations(args);
 			return rows && { id: idIn(releasedIds({ facts: args.facts, rows })) };
@@ -58,14 +58,14 @@ function registerParticipantReads(
 export function registerSingleParticipantAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`): only these columns, and people only
 	// once the assignment is released.
-	abilityBuilder.singleParticipant.allow('read').when(
+	abilities.singleParticipant.allow('read').when(
 		linkedChase({
 			where: { conference: RELEASED_MIRRORED_CONFERENCE },
 			columns: { id: true, conferenceParticipantId: true, assignedRoleId: true }
 		})
 	);
 
-	abilityBuilder.singleParticipant.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.singleParticipant.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Everyone reads their own registration, supervisors those they supervise; `assignedRoleId` stays
 	// masked until the assignment is released.
@@ -75,12 +75,12 @@ export function registerSingleParticipantAbilities() {
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// single participants of its conference (through the person's part in it, which holds the
 	// conference).
-	abilityBuilder.singleParticipant
+	abilities.singleParticipant
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => caredForVia(args, 'participant')));
 
 	// Everyone updates and withdraws their own registration until it is sent in.
-	abilityBuilder.singleParticipant.allow(['update', 'delete']).when(
+	abilities.singleParticipant.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const rows = ownRegistrations(args);
 			return rows && { id: idIn(rows.map((row) => row.id)), applied: false };
@@ -117,8 +117,7 @@ export async function assertCanUpdateSingleParticipant({
 	// no row would otherwise not stop them.
 	const singleParticipant = await db.query.singleParticipant
 		.findFirst({
-			...(await ctx.abilities.singleParticipant.filter('update')).merge({ where: { id } }).query
-				.single,
+			where: await allowed({ ctx, table: 'singleParticipant', action: 'update', where: { id } }),
 			columns: { id: true },
 			with: { participant: { columns: { conferenceId: true } } }
 		})

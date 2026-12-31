@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hasTeamPermission,
@@ -43,7 +43,7 @@ const TEAM_ONLY = { linkToTeamWiki: false, linkToServicesPage: false, emailsPerS
 
 export function registerConferenceAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`), with only these columns.
-	abilityBuilder.conference.allow('read').when(
+	abilities.conference.allow('read').when(
 		linkedChase({
 			where: MIRRORED_CONFERENCE,
 			columns: {
@@ -62,15 +62,15 @@ export function registerConferenceAbilities() {
 	// Anyone (signed in or not) reads the public conferences - open for registration or, from the
 	// assignment on, for the waiting list - without the members-only and team-only columns. Any other
 	// conference is read only by those who have a part in it (the rules below).
-	abilityBuilder.conference.allow('read').when(() => ({
+	abilities.conference.allow('read').when(() => ({
 		where: publicConference,
 		columns: { ...MEMBERS_ONLY, ...TEAM_ONLY }
 	}));
-	abilityBuilder.conference.allow('read').when(systemAdmin);
+	abilities.conference.allow('read').when(systemAdmin);
 
 	// Its registered participants (delegates, single participants, supervisors) read their
 	// conference with the members-only columns, without the team-only ones.
-	abilityBuilder.conference.allow('read').when(
+	abilities.conference.allow('read').when(
 		liveRule((args) => {
 			const participant = isParticipantOf(args);
 			return participant ? { where: participant, columns: TEAM_ONLY } : undefined;
@@ -78,11 +78,11 @@ export function registerConferenceAbilities() {
 	);
 
 	// Every team member reads their conference in full.
-	abilityBuilder.conference.allow('read').when(liveWhere(isTeamMemberOf));
+	abilities.conference.allow('read').when(liveWhere(isTeamMemberOf));
 
 	// Project management updates and deletes its conference. `updateConference` checks the team
 	// permissions instead (`assertCanUpdateConference`), since content roles edit a part of it.
-	abilityBuilder.conference
+	abilities.conference
 		.allow(['update', 'delete'])
 		.when(liveWhere((args) => isTeamMemberOf({ ...args, roles: PROJECT_MANAGEMENT_ROLES })));
 }

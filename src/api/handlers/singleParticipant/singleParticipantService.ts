@@ -20,7 +20,7 @@ import { nullToUndefined } from '#api/services/args';
 import type { ApplicationArgs } from '#api/services/registration/applicationArgs';
 import { MIN_ROLE_APPLICATIONS } from '#lib/helpers/applicationReadiness';
 import { m } from '#lib/paraglide/messages';
-import { assertFindFirstExists, assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFindFirstExists, assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { apiError } from '#api/services/errors';
 import { resolveSchoolChoice } from '#api/handlers/school/schoolService';

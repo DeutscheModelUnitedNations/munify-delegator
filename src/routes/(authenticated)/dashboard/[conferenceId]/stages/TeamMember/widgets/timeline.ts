@@ -1,4 +1,4 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * The timeline widget's dates: what the conference's own dates and its surveys' deadlines say is
@@ -9,7 +9,7 @@ import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
 type Day = Date | string;
 
 export interface TimelineConference {
-	state: ConferencestateEnum;
+	state: ConferenceStateEnum;
 	applicationDeadline: Day;
 	registrationDeadlineGracePeriodMinutes: number;
 	paymentDeadline?: Day | null;
@@ -46,7 +46,7 @@ export interface Milestone {
 	survey?: TimelineSurvey;
 }
 
-export const STATE_ORDER: readonly ConferencestateEnum[] = [
+export const STATE_ORDER: readonly ConferenceStateEnum[] = [
 	'PRE',
 	'PARTICIPANT_REGISTRATION',
 	'PREPARATION',
@@ -157,7 +157,7 @@ export function dueNextState({
 }: {
 	conference: TimelineConference;
 	now: Date;
-}): ConferencestateEnum | undefined {
+}): ConferenceStateEnum | undefined {
 	const time = now.getTime();
 	const deadline =
 		new Date(conference.applicationDeadline).getTime() +

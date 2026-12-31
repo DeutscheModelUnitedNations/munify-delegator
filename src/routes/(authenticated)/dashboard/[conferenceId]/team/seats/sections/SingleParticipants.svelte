@@ -16,8 +16,8 @@
 	let { conferenceId }: Props = $props();
 
 	const roles = $derived(
-		await client.liveQuery.conferenceRoles({
-			__args: { where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' } },
+		await client.subscribe.conferenceRoles({
+			__args: { where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } } },
 			id: true,
 			name: true,
 			icon: true,
@@ -26,8 +26,11 @@
 	);
 
 	const singleParticipants = $derived(
-		await client.liveQuery.singleParticipants({
-			__args: { where: { conference: { id: { eq: conferenceId } } } },
+		await client.subscribe.singleParticipants({
+			// the seated ones only: applicants are many, and none of them is shown here
+			__args: {
+				where: { conference: { id: { eq: conferenceId } }, assignedRoleId: { isNotNull: true } }
+			},
 			id: true,
 			user: { id: true, givenName: true, familyName: true },
 			assignedRole: { id: true }

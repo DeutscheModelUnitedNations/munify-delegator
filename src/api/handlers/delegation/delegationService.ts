@@ -23,7 +23,7 @@ import formatNames from '#lib/helpers/formatNames';
 import type { ApplicationArgs } from '#api/services/registration/applicationArgs';
 import { MIN_DELEGATION_MEMBERS, MIN_ROLE_APPLICATIONS } from '#lib/helpers/applicationReadiness';
 import { m } from '#lib/paraglide/messages';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import type { UpdatableDelegation } from './delegationPermissions';
 import { whereRows } from '#api/db/whereRows';
 import { delegationColumnChanges } from './delegationColumnChanges';

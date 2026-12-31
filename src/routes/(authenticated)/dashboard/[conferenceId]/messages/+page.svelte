@@ -24,9 +24,9 @@
 	const conferenceId = $derived(routeParams.conferenceId);
 	const params = queryParameters({ chat: true });
 
-	const [conference, chats, participation, me] = $derived(
+	const [conference, readChats, participation, me] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				title: true,
 				messagingEnabled: true,
@@ -37,6 +37,7 @@
 			getCurrentUser()
 		])
 	);
+	const chats = $derived(readChats());
 	const userId = $derived(me.sub);
 
 	// a delegation's group is open from the registration on, and closes for a rejected delegation

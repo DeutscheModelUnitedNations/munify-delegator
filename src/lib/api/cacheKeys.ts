@@ -11,7 +11,7 @@ import type { IntrospectionQuery } from 'graphql';
  */
 const customKeyFields: Record<string, string> = {
 	Nation: 'alpha3Code',
-	Chasepresence: 'conferenceId'
+	ChasePresence: 'conferenceId'
 };
 
 type IntrospectionType = IntrospectionQuery['__schema']['types'][number];

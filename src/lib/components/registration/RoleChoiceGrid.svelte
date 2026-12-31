@@ -13,8 +13,8 @@
 	let { conferenceId, excludeIds = [], actionLabel, onChoose }: Props = $props();
 
 	const roles = $derived(
-		await client.liveQuery.conferenceRoles({
-			__args: { where: { conferenceId: { eq: conferenceId }, kind: 'CUSTOM' } },
+		await client.subscribe.conferenceRoles({
+			__args: { where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } } },
 			id: true,
 			name: true,
 			description: true,

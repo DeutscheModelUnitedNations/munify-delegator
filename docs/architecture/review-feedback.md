@@ -14,7 +14,7 @@ reviewer, and nothing can tell who rated what.
 | `#api/handlers/reviewFeedback/`                             | `rateReview`, `addReviewFeedbackTags`, `reviewFeedbackStatistics`                             |
 | `reviewFeedbackStatistics.ts`                               | Pure statistics: summary, `partitionOf`, `reviewerSpreadOf`, `reviewerEffectOf` (unit tested) |
 | `#lib/helpers/reviewFeedback.ts`, `reviewFeedbackLabels.ts` | Tags, scale, thresholds, `weekOf`, the reviewer effect's bands, labels                        |
-| `paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte`         | The question under a review (`Paperreview.helpfulnessFeedback`)                               |
+| `paperhub/[paperId]/ReviewHelpfulnessSurvey.svelte`         | The question under a review (`PaperReview.helpfulnessFeedback`)                               |
 | `team/stats/widgets/ReviewFeedbackStats.svelte`             | Chapter "How helpful is the feedback?" on Statistics → Papers (+ `ReviewerSpreadCard.svelte`) |
 
 ## Anonymity

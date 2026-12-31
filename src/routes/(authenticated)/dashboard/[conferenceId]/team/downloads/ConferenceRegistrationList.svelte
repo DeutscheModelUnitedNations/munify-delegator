@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { ofAgeAtConference } from '#lib/helpers/ageChecker';
@@ -45,58 +46,76 @@
 	}
 
 	function fetchNationDelegations() {
-		return client.query.delegations({
-			__args: {
-				where: {
-					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: 'NATION' }
-				}
-			},
-			id: true,
-			assignedRole: { nation: { alpha3Code: true } },
-			members: {
+		return fetchAllRows((page) =>
+			client.query.delegations({
+				__args: {
+					where: {
+						conferenceId: { eq: conferenceId },
+						assignedRole: { kind: { eq: 'NATION' } }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
 				id: true,
-				user: listedUser,
-				assignedCommittee: { abbreviation: true }
-			}
-		});
+				assignedRole: { nation: { alpha3Code: true } },
+				members: {
+					id: true,
+					user: listedUser,
+					assignedCommittee: { abbreviation: true }
+				}
+			})
+		);
 	}
 
 	function fetchNsaDelegations() {
-		return client.query.delegations({
-			__args: {
-				where: {
-					conferenceId: { eq: conferenceId },
-					assignedRole: { kind: 'NON_STATE_ACTOR' }
-				}
-			},
-			id: true,
-			assignedRole: { name: true },
-			members: { id: true, user: listedUser }
-		});
+		return fetchAllRows((page) =>
+			client.query.delegations({
+				__args: {
+					where: {
+						conferenceId: { eq: conferenceId },
+						assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				assignedRole: { name: true },
+				members: { id: true, user: listedUser }
+			})
+		);
 	}
 
 	function fetchSingleParticipants() {
-		return client.query.singleParticipants({
-			__args: {
-				where: {
-					conference: { id: { eq: conferenceId } },
-					assignedRoleId: { isNotNull: true }
-				}
-			},
-			id: true,
-			user: listedUser,
-			assignedRole: { id: true, name: true }
-		});
+		return fetchAllRows((page) =>
+			client.query.singleParticipants({
+				__args: {
+					where: {
+						conference: { id: { eq: conferenceId } },
+						assignedRoleId: { isNotNull: true }
+					},
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				user: listedUser,
+				assignedRole: { id: true, name: true }
+			})
+		);
 	}
 
 	function fetchSupervisors() {
-		return client.query.conferenceSupervisors({
-			__args: { where: { conference: { id: { eq: conferenceId } } } },
-			id: true,
-			user: listedUser,
-			plansOwnAttendenceAtConference: true
-		});
+		return fetchAllRows((page) =>
+			client.query.conferenceSupervisors({
+				__args: {
+					where: { conference: { id: { eq: conferenceId } } },
+					orderBy: { id: 'asc' },
+					...page
+				},
+				id: true,
+				user: listedUser,
+				plansOwnAttendenceAtConference: true
+			})
+		);
 	}
 
 	type ParticipantStatusData = Awaited<ReturnType<typeof fetchParticipantStatuses>>;

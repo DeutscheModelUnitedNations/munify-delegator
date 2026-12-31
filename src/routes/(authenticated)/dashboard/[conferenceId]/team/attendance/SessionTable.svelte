@@ -50,7 +50,7 @@
 	// Only participant care sees the ended sessions; everybody else joins the running ones.
 	const listed: ListedSession[] = $derived(
 		canManage
-			? await client.liveQuery.attendanceSessions({
+			? await client.subscribe.attendanceSessions({
 					__args: { where: { conferenceId: { eq: conferenceId } } },
 					id: true,
 					occasion: true,

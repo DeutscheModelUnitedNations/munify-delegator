@@ -19,7 +19,7 @@ import {
 } from '#api/services/registration/applicationReadiness';
 import { makeEntryCode } from '#api/services/registration/entryCodeGenerator';
 import { normalizeEntryCode } from '#lib/helpers/entryCode';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
 import { apiError, codeNotFound } from '#api/services/errors';
 import { whereRows } from '#api/db/whereRows';
@@ -28,7 +28,7 @@ import {
 	announceLeave,
 	leaveDelegation
 } from '#api/handlers/delegationMember/delegationMemberService';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /**
  * A connection code no supervisor holds yet, in any conference: the codes are unique across

@@ -11,7 +11,7 @@
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import { getPaperTypeIcon, getPaperStatusIcon } from '#lib/utils/enumIcons';
 	import { translatePaperType, translatePaperStatus } from '#lib/utils/enumTranslations';
-	import type { PaperstatusEnum, PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum, PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import type { PaperDelegationRole } from './paperDisplay';
 	import type { PaperSortKey, SortConfig } from './paperSorting';
 	import type { DraftInProgress } from './reviewsInProgress';
@@ -19,8 +19,8 @@
 
 	interface Paper {
 		id: string;
-		type: PapertypeEnum;
-		status: PaperstatusEnum;
+		type: PaperTypeEnum;
+		status: PaperStatusEnum;
 		updatedAt: Date | null;
 		firstSubmittedAt: Date | null;
 		delegation: { assignedRole: PaperDelegationRole | null };
@@ -62,7 +62,7 @@
 	}: Props = $props();
 
 	// Type colors for icon badges
-	const getTypeColor = (type: PapertypeEnum) => {
+	const getTypeColor = (type: PaperTypeEnum) => {
 		switch (type) {
 			case 'POSITION_PAPER':
 				return 'text-primary';
@@ -74,7 +74,7 @@
 	};
 
 	// Status colors for icon badges
-	const STATUS_COLORS: Record<PaperstatusEnum, string> = {
+	const STATUS_COLORS: Record<PaperStatusEnum, string> = {
 		DRAFT: 'text-base-content/50',
 		SUBMITTED: 'text-warning',
 		REVISED: 'text-info',
@@ -82,7 +82,7 @@
 		ACCEPTED: 'text-success',
 		NOT_REVIEWED: 'text-base-content/60'
 	};
-	const getStatusColor = (status: PaperstatusEnum) => STATUS_COLORS[status];
+	const getStatusColor = (status: PaperStatusEnum) => STATUS_COLORS[status];
 
 	/** Placeholder rows while the papers load, cell by cell; the widths vary so they read as text. */
 	const placeholders = $derived(

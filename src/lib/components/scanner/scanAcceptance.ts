@@ -2,10 +2,11 @@ import { m } from '#lib/paraglide/messages';
 import { loadSignedCodeKeys } from '#lib/api/signedCodeKeys';
 import {
 	looksLikeSignedCode,
+	namesParticipant,
 	parseSignedCode,
 	verifySignedCode,
-	type SignedCodeCheck,
-	type SignedCodeKind
+	type ParticipantCodeKind,
+	type SignedCodeCheck
 } from '#lib/signedCode/signedCode';
 
 /** What a scanner takes: the signed codes of its conference it is for, and maybe printed nametags. */
@@ -15,7 +16,7 @@ export interface ScanAcceptance {
 	 * The signed codes it takes: the digital nametag (`live`), the application documents (`print`);
 	 * NSA cards (`nsaCard`) are MUNify CHASE's to check.
 	 */
-	kinds: readonly Exclude<SignedCodeKind, 'certificate'>[];
+	kinds: readonly ParticipantCodeKind[];
 	/** Whether it takes the barcode of a printed nametag, which is a plain user id, unsigned. */
 	printedNametags: boolean;
 }
@@ -46,7 +47,7 @@ function judgeSigned({
 }): ScanVerdict {
 	if (!check.valid) return { accepted: false, message: refusals[check.reason]() };
 	const { claims } = check;
-	if (claims.kind === 'certificate' || !acceptance.kinds.includes(claims.kind)) {
+	if (!namesParticipant(claims) || !acceptance.kinds.includes(claims.kind)) {
 		return { accepted: false, message: m.scanCodeWrongKind() };
 	}
 	if (claims.conferenceId !== acceptance.conferenceId) {
@@ -107,5 +108,5 @@ export async function acceptScan({
 /** The user an accepted code leads to: the holder of a signed code, or the user id it is. */
 export function userIdOfCode(code: string) {
 	const claims = parseSignedCode(code)?.claims;
-	return claims && claims.kind !== 'certificate' ? claims.userId : code;
+	return claims && namesParticipant(claims) ? claims.userId : code;
 }

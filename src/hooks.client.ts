@@ -1,6 +1,8 @@
 import * as Sentry from '@sentry/sveltekit';
 import { sentryDataCollection } from '#lib/sentryDataCollection';
 import { clientErrorHandler, clientNoiseFilter, probeAsset, releaseState } from '#lib/sentryNoise';
+// Notes the address the document was loaded with, before the router can change it
+import '#lib/state/entryPath';
 import { forwardErrors, logger } from '#lib/logger';
 import { isSurfacedRefusal } from '#lib/api/mutationErrorToast';
 import type { HandleClientError } from '@sveltejs/kit/hooks';

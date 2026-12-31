@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { downloadJSON } from '#lib/utils/downloadHelpers';
@@ -44,31 +45,41 @@
 				abbreviation: true,
 				agendaItems: { id: true, title: true }
 			}),
-			client.query.singleParticipants({
-				__args: ofConference,
-				id: true,
-				user: exportUser,
-				assignedRole: { id: true }
-			}),
-			client.query.conferenceSupervisors({ __args: ofConference, id: true, user: exportUser }),
+			fetchAllRows((page) =>
+				client.query.singleParticipants({
+					__args: { ...ofConference, orderBy: { id: 'asc' }, ...page },
+					id: true,
+					user: exportUser,
+					assignedRole: { id: true }
+				})
+			),
+			fetchAllRows((page) =>
+				client.query.conferenceSupervisors({
+					__args: { ...ofConference, orderBy: { id: 'asc' }, ...page },
+					id: true,
+					user: exportUser
+				})
+			),
 			client.query.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: conferenceId }, kind: 'NON_STATE_ACTOR' }
+					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'NON_STATE_ACTOR' } }
 				},
 				id: true,
 				name: true,
 				icon: true
 			}),
-			client.query.delegationMembers({
-				__args: ofConference,
-				id: true,
-				assignedCommittee: { id: true },
-				user: exportUser,
-				delegation: {
+			fetchAllRows((page) =>
+				client.query.delegationMembers({
+					__args: { ...ofConference, orderBy: { id: 'asc' }, ...page },
 					id: true,
-					assignedRole: { id: true, kind: true, nation: { alpha3Code: true } }
-				}
-			}),
+					assignedCommittee: { id: true },
+					user: exportUser,
+					delegation: {
+						id: true,
+						assignedRole: { id: true, kind: true, nation: { alpha3Code: true } }
+					}
+				})
+			),
 			client.query.teamMembers({ __args: inConference, id: true, role: true, user: exportUser })
 		]);
 		if (!conference) return undefined;

@@ -42,7 +42,7 @@
 
 	// The sessions the certificates list, shown in the layout editor and the test print.
 	const sessions = $derived(
-		await client.liveQuery.attendanceSessions({
+		await client.subscribe.attendanceSessions({
 			__args: { where: { conferenceId: { eq: conferenceId }, showOnCertificate: { eq: true } } },
 			occasion: true,
 			startedAt: true,

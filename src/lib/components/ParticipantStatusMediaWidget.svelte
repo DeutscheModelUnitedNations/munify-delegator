@@ -1,21 +1,21 @@
 <script lang="ts">
 	import StatusWidget from './StatusWidget.svelte';
-	import type { MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
 		title: string;
-		status: MediaconsentstatusEnum;
-		changeStatus: (status: MediaconsentstatusEnum) => Promise<void>;
+		status: MediaConsentStatusEnum;
+		changeStatus: (status: MediaConsentStatusEnum) => Promise<void>;
 		/** @deprecated Use `hotkeys` instead */
 		doneHotkey?: string;
 		/** Per-status hotkey mapping */
-		hotkeys?: Partial<Record<MediaconsentstatusEnum, string>>;
+		hotkeys?: Partial<Record<MediaConsentStatusEnum, string>>;
 	}
 
 	let { title, status, changeStatus, doneHotkey, hotkeys: hotkeyMap }: Props = $props();
 
-	const btnClick = async (status: MediaconsentstatusEnum) => {
+	const btnClick = async (status: MediaConsentStatusEnum) => {
 		await changeStatus(status);
 	};
 </script>

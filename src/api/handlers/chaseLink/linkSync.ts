@@ -1,4 +1,4 @@
-import { instanceSignals } from '#api/rumble';
+import { instanceSignals } from '#api/instanceSignals';
 import { apiError } from '#api/services/errors';
 import { logger } from '#lib/logger';
 import { m } from '#lib/paraglide/messages';

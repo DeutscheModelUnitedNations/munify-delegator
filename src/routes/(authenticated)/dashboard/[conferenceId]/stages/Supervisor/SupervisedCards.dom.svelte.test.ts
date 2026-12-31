@@ -16,7 +16,7 @@ vi.hoisted(() => {
 // the live query answers nothing for it (#736).
 vi.mock('#lib/api/rumbleClient/client', () => ({
 	client: {
-		liveQuery: {
+		subscribe: {
 			delegation: async () => undefined,
 			delegationMembers: async () => [],
 			singleParticipant: async () => undefined

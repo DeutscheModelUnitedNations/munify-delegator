@@ -683,3 +683,48 @@ describe('contactsOf', () => {
 		expect(await service.contactsOf({ conferenceId: 'c1', participantId: 'x' })).toEqual([]);
 	});
 });
+
+describe('tallyChats', () => {
+	const chat = ({
+		id,
+		side = 'TEAM',
+		unread = 0,
+		day = 1
+	}: {
+		id: string;
+		side?: 'PARTICIPANT' | 'TEAM' | 'REVIEW';
+		unread?: number;
+		day?: number;
+	}) => ({ side, unread, chat: { id, lastMessageAt: new Date(Date.UTC(2026, 0, day)) } });
+
+	test('counts over every chat, however many there are', () => {
+		const chats = Array.from({ length: 1500 }, (_, index) => chat({ id: `c${index}`, unread: 1 }));
+		const counts = service.tallyChats([
+			...chats,
+			chat({ id: 'own', side: 'PARTICIPANT', unread: 3 }),
+			chat({ id: 'reported', side: 'REVIEW' })
+		]);
+		expect(counts).toMatchObject({ unread: 1503, unreadInTeam: 1500, reported: 1 });
+		expect(counts.chatIds).toHaveLength(1502);
+	});
+
+	test('is zero for nobody’s chats', () => {
+		expect(service.tallyChats([])).toEqual({
+			chatIds: [],
+			unread: 0,
+			unreadInTeam: 0,
+			reported: 0,
+			latestUnreadChatIds: []
+		});
+	});
+
+	test('names the two chats with something unread that were written in last', () => {
+		const counts = service.tallyChats([
+			chat({ id: 'old', unread: 1, day: 1 }),
+			chat({ id: 'newest', unread: 1, day: 9 }),
+			chat({ id: 'read', day: 20 }),
+			chat({ id: 'newer', unread: 1, day: 5 })
+		]);
+		expect(counts.latestUnreadChatIds).toEqual(['newest', 'newer']);
+	});
+});

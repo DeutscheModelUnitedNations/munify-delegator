@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	PROJECT_MANAGEMENT_ROLES,
 	assertTeamPermission,
@@ -9,18 +10,18 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveRule } from '#api/services/authHelper/callerFacts';
 import { assertCanGrantTeamRole } from '#api/handlers/teamMember/teamMemberPermissions';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
 import { actingUserId } from '#api/services/authHelper/utils';
 
 export function registerTeamMemberInvitationAbilities() {
-	abilityBuilder.teamMemberInvitation.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.teamMemberInvitation.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Nobody reads the token: only its hash is stored, and nothing in the app needs even that back.
 	const WITHOUT_TOKEN = { token: false };
 
 	// Project management reads, updates and deletes every invitation of its conference.
-	abilityBuilder.teamMemberInvitation.allow(['read', 'update', 'delete']).when(
+	abilities.teamMemberInvitation.allow(['read', 'update', 'delete']).when(
 		liveRule((args) => {
 			const team = isTeamMemberOfConference({ ...args, roles: PROJECT_MANAGEMENT_ROLES });
 			return team ? { where: team, columns: WITHOUT_TOKEN } : undefined;
@@ -29,7 +30,7 @@ export function registerTeamMemberInvitationAbilities() {
 
 	// Team coordinators read, update and delete the invitations of their conference to any role but
 	// project management, which they may not hand out (`assertCanGrantTeamRole`).
-	abilityBuilder.teamMemberInvitation.allow(['read', 'update', 'delete']).when(
+	abilities.teamMemberInvitation.allow(['read', 'update', 'delete']).when(
 		liveRule((args) => {
 			const team = isTeamMemberOfConference({ ...args, roles: ['TEAM_COORDINATOR'] });
 			return team
@@ -106,9 +107,12 @@ export async function assertCanUpdateInvitation({
 }) {
 	return db.query.teamMemberInvitation
 		.findFirst({
-			...(await ctx.abilities.teamMemberInvitation.filter('update')).merge({
+			where: await allowed({
+				ctx,
+				table: 'teamMemberInvitation',
+				action: 'update',
 				where: { id: invitationId }
-			}).query.single,
+			}),
 			columns: {
 				id: true,
 				conferenceId: true,

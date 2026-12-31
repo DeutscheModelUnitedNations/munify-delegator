@@ -206,6 +206,16 @@ Jede Zeile eines Namensschilds trägt neben Name, Pronomen und Rolle die ID der 
 
 **NSA-Karten (PDF)** druckt für jedes Mitglied einer Delegation eines nichtstaatlichen Akteurs eine Karte im Format A6, vier auf einer A4-Seite mit Schnittlinien. Sie trägt Namen, Akteur und Symbol sowie einen signierten QR-Code, den der Scanner in CHASE prüft. Die Karte gilt bis zum Tag nach dem Konferenzende. Ein erneuter Download macht nichts ungültig und liefert dieselben Karten. Eine verlorene Karte ersetzt du einzeln in der Teilnehmendenkarte mit **Neue Karte**. Danach lassen sich die früheren Karten dieser Person nicht mehr scannen.
 
+#### Unvollständige Anmeldungen aussortieren {#incomplete-badges}
+
+Oben rechts in **Namensschild-Daten** und in **Namensschilder nach Tischen** steht je ein Schalter **Unvollständige Anmeldungen aussortieren**. Ist er an, fehlen in den Dateien dieses Abschnitts alle, bei denen noch etwas offen ist. Sie stehen stattdessen gesammelt in der Datei **Unvollständige Anmeldungen**, erst die Staaten, dann alle anderen. So liegt kein Namensschild auf dem Tisch, dessen Person vorher noch zur Teilnehmendenbetreuung muss.
+
+Offen ist etwas, solange einer dieser Punkte nicht auf **Erledigt** steht: die Beitragszahlung, die verbindliche Anmeldung, bei Minderjährigen die Einwilligung der Erziehungsberechtigten und die Einwilligung zur Bildnutzung samt Fotostatus. Es zählt dasselbe wie bei den Formalitäten in der Teilnehmendenkarte. Betreuende, die nicht selbst kommen, haben nichts offen. Teammitglieder, Länderschilder und NSA-Karten betrifft der Schalter nicht.
+
+Jede Datei zeigt den Stand beim Herunterladen. Lade die Dateien mit und ohne offene Punkte deshalb direkt nacheinander herunter. Dateien ohne die Aussortierten tragen `complete` im Namen.
+
+Die [Prüfung am Einlass](./formalities#entrance-check) achtet auf dieselben Punkte: Wessen Namensschild aussortiert ist, den schickt die Check-in-Seite zur Teilnehmendenbetreuung statt zum Tisch.
+
 ### Namensschilder nach Tischen {#badges-by-table}
 
 Dieselben Namensschilder, aufgeteilt auf die Tische der [Anmeldung vor Ort](./formalities#check-in): eine Datei pro Tisch, sortiert wie das Tischschild. Die Aufteilung folgt der gespeicherten Anzahl der Namensschild-Gruppen, die du über **Aufteilung ansehen** findest. Teammitglieder fehlen hier, da sie ihr Namensschild nicht am Eingang abholen. Solange niemand einen Platz hat, gibt es keine Tische.
@@ -227,7 +237,9 @@ Die Spalten **Beitragszahlung**, **Teilnahmebedingungen**, **Einwilligung der Er
 
 ### QR-Code für das digitale Namensschild {#nametag-qr}
 
-**QR-Code herunterladen (PDF)** erzeugt einen Aushang für den Schalter der Teilnehmendenbetreuung. Der QR-Code öffnet die Seite **Digitales Namensschild** der Person, die ihn scannt. Wer am Schalter etwas klären möchte, zeigt es vor, und das Team kann die Person schnell und sicher zuordnen.
+**QR-Code herunterladen (PDF)** erzeugt einen Aushang für den Schalter der Teilnehmendenbetreuung. Der QR-Code öffnet die Seite **Digitales Namensschild** der Person, die ihn scannt. Wer am Schalter etwas klären möchte, scannt den Code und steht kurz darauf ganz oben in der [Befehlspalette](./overview#command-palette) (Strg+K) der Projektleitung und der Teilnehmendenbetreuung. So findet ihr die Person, ohne dass sie ihren Namen buchstabieren muss.
+
+Vorgeschlagen wird nur, wer über den QR-Code (oder einen anderen Link von außerhalb der App) auf die Seite kommt. Wer das Namensschild im eigenen Dashboard öffnet, erscheint nicht: Diese Person scannt den Aushang oder zeigt euch ihren Code, den ihr mit der Kamera der Befehlspalette scannt. Auch Personen auf der Warteliste und Teammitglieder erscheinen nicht. Nach 10 Minuten verschwindet der Vorschlag wieder.
 
 ### Gremiendaten und Referenzdaten {#committee-data}
 

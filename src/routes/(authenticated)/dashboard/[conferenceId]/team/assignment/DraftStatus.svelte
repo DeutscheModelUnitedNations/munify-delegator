@@ -15,7 +15,7 @@
 		await Promise.all([
 			fetchAssignmentDraft(conferenceId),
 			fetchSeatedApplications(conferenceId),
-			client.liveQuery.conference({ __args: { id: conferenceId }, assignmentReleased: true })
+			client.subscribe.conference({ __args: { id: conferenceId }, assignmentReleased: true })
 		])
 	);
 	const plain = seatedSnapshot();

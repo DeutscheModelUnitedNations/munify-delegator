@@ -13,6 +13,10 @@
 		busy: boolean;
 		/** The bulk action under way, whose button shows a spinner. */
 		running?: 'autoAssign' | 'reset';
+		/** The group sizes the board's search finds something in; undefined without a search. */
+		sizeHits?: ReadonlySet<number>;
+		/** The same for the seat counts of the roles of `size`. */
+		seatHits?: ReadonlySet<number>;
 		canAutoAssign: boolean;
 		onSize: (size: number) => void;
 		onSeats: (seats: number) => void;
@@ -29,6 +33,8 @@
 		showDisqualified,
 		busy,
 		running,
+		sizeHits,
+		seatHits,
 		canAutoAssign,
 		onSize,
 		onSeats,
@@ -38,6 +44,20 @@
 	}: Props = $props();
 
 	const descending = $derived(options.toReversed());
+
+	/** Whether the board's search finds nothing in a size. */
+	const missed = (option: number) => !!sizeHits && !sizeHits.has(option);
+
+	/** The colour of a size: picked, all roles taken, or open; faded without a search hit. */
+	function sizeTone(option: { size: number; unfilledRoles: number }) {
+		const tone =
+			option.size === size
+				? 'bg-primary text-primary-content'
+				: option.unfilledRoles === 0
+					? 'bg-success/20 text-success hover:bg-success/30'
+					: 'bg-base-300 text-base-content hover:bg-base-content/20';
+		return missed(option.size) ? `${tone} opacity-40` : tone;
+	}
 </script>
 
 {#snippet icon(action: 'autoAssign' | 'reset', name: string)}
@@ -68,12 +88,9 @@
 						class="step flex cursor-pointer items-center justify-center gap-1.5 text-sm font-semibold transition-colors
 							{i === 0 ? 'step-first' : 'step-middle -ml-2'}
 							{i === descending.length - 1 ? 'step-last' : ''}
-							{option.size === size
-							? 'bg-primary text-primary-content'
-							: option.unfilledRoles === 0
-								? 'bg-success/20 text-success hover:bg-success/30'
-								: 'bg-base-300 text-base-content hover:bg-base-content/20'}"
+							{sizeTone(option)}"
 						aria-selected={option.size === size}
+						title={missed(option.size) ? m.assignmentSearchNoHits() : undefined}
 						onclick={() => onSize(option.size)}
 					>
 						{option.size}
@@ -84,7 +101,7 @@
 				{/each}
 			</div>
 		</fieldset>
-		<SeatCountTabs options={seatOptions} {size} {seats} {onSeats} />
+		<SeatCountTabs options={seatOptions} {size} {seats} hits={seatHits} {onSeats} />
 	</div>
 	<div
 		class="border-base-300 flex flex-wrap items-center gap-x-6 gap-y-3 border-t pt-4"

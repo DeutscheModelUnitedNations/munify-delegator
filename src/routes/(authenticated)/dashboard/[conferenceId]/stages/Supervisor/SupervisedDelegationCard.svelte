@@ -30,7 +30,7 @@
 
 	const [delegation, members, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.delegation({
+			client.subscribe.delegation({
 				__args: { id: delegationId },
 				id: true,
 				applied: true,
@@ -54,7 +54,7 @@
 				// The author by participant row: `author` is null for a paper by a hidden member.
 				papers: { authorParticipantId: true }
 			}),
-			client.liveQuery.delegationMembers({
+			client.subscribe.delegationMembers({
 				__args: {
 					where: {
 						delegationId: { eq: delegationId },

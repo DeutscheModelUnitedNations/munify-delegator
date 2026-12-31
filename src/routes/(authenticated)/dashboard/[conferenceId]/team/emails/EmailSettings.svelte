@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
-	import type { EmailkindEnum } from '#lib/api/rumbleClient/client';
+	import type { EmailKindEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { toast } from 'svelte-sonner';
 	import Modal from '#lib/components/Modal.svelte';
@@ -44,7 +44,7 @@
 	);
 
 	const settings = $derived(
-		await client.liveQuery.conferenceEmailSettings({
+		await client.subscribe.conferenceEmailSettings({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			kind: true,
 			enabled: true
@@ -56,7 +56,7 @@
 
 	/** The kinds the conference wrote its own text for, in any language. */
 	const texts = $derived(
-		await client.liveQuery.conferenceEmailTexts({
+		await client.subscribe.conferenceEmailTexts({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			kind: true
 		})
@@ -74,12 +74,12 @@
 			skipped: true
 		})
 	);
-	const statsOf = (kind: EmailkindEnum) => stats.find((row) => row.kind === kind);
+	const statsOf = (kind: EmailKindEnum) => stats.find((row) => row.kind === kind);
 
 	// What is still owed is worked out from the state and the log: asked again whenever the newest
 	// log row changes (a mail sent or skipped, here or by the job), after a save, and after an action.
 	const newestLogs = $derived(
-		await client.liveQuery.emailLogs({
+		await client.subscribe.emailLogs({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
 				orderBy: { updatedAt: 'desc' },
@@ -101,12 +101,12 @@
 			open: true
 		})
 	);
-	const openOf = (kind: EmailkindEnum) => openCounts.find((row) => row.kind === kind)?.open ?? 0;
+	const openOf = (kind: EmailKindEnum) => openCounts.find((row) => row.kind === kind)?.open ?? 0;
 	/** The kinds on the page with mails owed right now, for the summary above the lists. */
 	const owed = $derived(groups.flatMap((group) => group.kinds).filter((kind) => openOf(kind) > 0));
 
 	/** How many of a topic's switchable kinds go out by themselves, as the page holds them. */
-	function automaticCount(kinds: readonly EmailkindEnum[]) {
+	function automaticCount(kinds: readonly EmailKindEnum[]) {
 		const switchable = kinds.filter((kind) => !hasNoSwitch(kind));
 		return {
 			on: switchable.filter(enabledOf).length,
@@ -115,8 +115,8 @@
 	}
 
 	/** A kind whose owed mails are being sent; the send runs on in the background. */
-	let sending = $state<EmailkindEnum>();
-	async function sendOpen(kind: EmailkindEnum) {
+	let sending = $state<EmailKindEnum>();
+	async function sendOpen(kind: EmailKindEnum) {
 		sending = kind;
 		try {
 			const count = await client.mutate.sendOpenEmails({ __args: { conferenceId, kinds: [kind] } });
@@ -128,7 +128,7 @@
 	}
 
 	/** Kinds whose owed mails the team is asked to confirm never sending: one, or all owed. */
-	let skipping = $state<{ kinds: EmailkindEnum[]; count: number }>();
+	let skipping = $state<{ kinds: EmailKindEnum[]; count: number }>();
 	async function skipOpen() {
 		const pending = skipping;
 		skipping = undefined;
@@ -153,11 +153,11 @@
 	 * Switches on their way to the server, with the value they save: the switch shows it until the
 	 * live settings catch up, and stays disabled meanwhile.
 	 */
-	const saving = new SvelteMap<EmailkindEnum, boolean>();
+	const saving = new SvelteMap<EmailKindEnum, boolean>();
 	$effect(() => {
 		for (const [kind, on] of saving) if (stored.has(kind) === on) saving.delete(kind);
 	});
-	const enabledOf = (kind: EmailkindEnum) => saving.get(kind) ?? stored.has(kind);
+	const enabledOf = (kind: EmailKindEnum) => saving.get(kind) ?? stored.has(kind);
 
 	/** Saves a switch right away; switching on owes what the sweep then sends. */
 	async function save({
@@ -165,7 +165,7 @@
 		enabled,
 		notifyExisting
 	}: {
-		kind: EmailkindEnum;
+		kind: EmailKindEnum;
 		enabled: boolean;
 		notifyExisting: boolean;
 	}) {
@@ -186,13 +186,13 @@
 	}
 
 	/** A kind waiting for the team to say whether those it already applies to get it. */
-	let confirming = $state<{ kind: EmailkindEnum; count: number }>();
+	let confirming = $state<{ kind: EmailKindEnum; count: number }>();
 
 	/**
 	 * Switching on asks first whether those it already applies to get it; with nobody to ask about,
 	 * it simply goes to whoever qualifies from now on. Switching off saves right away.
 	 */
-	function toggle({ kind, on }: { kind: EmailkindEnum; on: boolean }) {
+	function toggle({ kind, on }: { kind: EmailKindEnum; on: boolean }) {
 		if (!on) return void save({ kind, enabled: false, notifyExisting: false });
 		const count = openOf(kind);
 		if (count > 0) confirming = { kind, count };
@@ -206,7 +206,7 @@
 	}
 
 	/** The kind whose text is being edited. */
-	let editing = $state<EmailkindEnum>();
+	let editing = $state<EmailKindEnum>();
 	let editingFooter = $state(false);
 </script>
 

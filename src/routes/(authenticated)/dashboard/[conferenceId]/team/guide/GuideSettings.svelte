@@ -17,14 +17,14 @@
 
 	const [conference, seriesList] = $derived(
 		await Promise.all([
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				seriesId: true,
 				guidePublished: true,
 				assignmentReleased: true,
 				linkToPreparationGuide: true
 			}),
-			client.liveQuery.conferenceSeriesList({ name: true, abbreviation: true })
+			client.subscribe.conferenceSeriesList({ name: true, abbreviation: true })
 		])
 	);
 

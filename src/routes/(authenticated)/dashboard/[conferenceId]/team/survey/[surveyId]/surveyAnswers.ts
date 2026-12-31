@@ -1,8 +1,13 @@
+import { fetchAllLive } from '#lib/api/allRows';
+import { liveCount } from '#lib/api/liveCount';
 import { client } from '#lib/api/rumbleClient/client';
 
 const answeringUser = { id: true, givenName: true, familyName: true } as const;
 
-/** One survey's options and answers, plus everyone who still owes an answer. */
+/**
+ * One survey's options and answers, plus everyone who still owes an answer. The answers and people
+ * are read whole, however many there are; how many still owe one is counted by the API.
+ */
 export async function fetchSurveyResults({
 	conferenceId,
 	surveyId
@@ -10,58 +15,69 @@ export async function fetchSurveyResults({
 	conferenceId: string;
 	surveyId: string;
 }) {
+	const answered = { questionId: { eq: surveyId } };
 	/** Anyone who holds a seat but has not answered this question yet. */
-	const notAnswered = { NOT: { surveyAnswers: { questionId: { eq: surveyId } } } };
+	const notAnswered = {
+		conference: { id: { eq: conferenceId } },
+		user: { NOT: { surveyAnswers: answered } }
+	};
+	const members = { ...notAnswered, delegation: { assignedRoleId: { isNotNull: true } } } as const;
+	const singles = { ...notAnswered, assignedRoleId: { isNotNull: true } } as const;
 
-	const [survey, delegationMembers, singleParticipants] = await Promise.all([
-		client.liveQuery.surveyQuestion({
-			__args: { id: surveyId },
-			id: true,
-			options: {
-				id: true,
-				title: true,
-				description: true,
-				countSurveyAnswers: true,
-				upperLimit: true
-			},
-			surveyAnswers: {
-				id: true,
-				createdAt: true,
-				option: { id: true },
-				user: answeringUser
-			}
-		}),
-		client.liveQuery.delegationMembers({
-			__args: {
-				where: {
-					conference: { id: { eq: conferenceId } },
-					delegation: { assignedRoleId: { isNotNull: true } },
-					user: notAnswered
+	const [survey, answers, delegationMembers, singleParticipants, membersOpen, singlesOpen] =
+		await Promise.all([
+			client.subscribe.surveyQuestion({
+				__args: { id: surveyId },
+				options: {
+					id: true,
+					title: true,
+					description: true,
+					countSurveyAnswers: true,
+					upperLimit: true
 				}
-			},
-			user: answeringUser
-		}),
-		client.liveQuery.singleParticipants({
-			__args: {
-				where: {
-					conference: { id: { eq: conferenceId } },
-					assignedRoleId: { isNotNull: true },
-					user: notAnswered
-				}
-			},
-			user: answeringUser
-		})
-	]);
+			}),
+			fetchAllLive({
+				count: () => client.query.surveyAnswersCount({ __args: { where: answered } }),
+				page: (page) =>
+					client.subscribe.surveyAnswers({
+						__args: { where: answered, orderBy: { id: 'asc' }, ...page },
+						createdAt: true,
+						option: { id: true },
+						user: answeringUser
+					})
+			}),
+			fetchAllLive({
+				count: () => client.query.delegationMembersCount({ __args: { where: members } }),
+				page: (page) =>
+					client.subscribe.delegationMembers({
+						__args: { where: members, orderBy: { id: 'asc' }, ...page },
+						user: answeringUser
+					})
+			}),
+			fetchAllLive({
+				count: () => client.query.singleParticipantsCount({ __args: { where: singles } }),
+				page: (page) =>
+					client.subscribe.singleParticipants({
+						__args: { where: singles, orderBy: { id: 'asc' }, ...page },
+						user: answeringUser
+					})
+			}),
+			liveCount(client.subscribe.delegationMembersCount({ __args: { where: members } })),
+			liveCount(client.subscribe.singleParticipantsCount({ __args: { where: singles } }))
+		]);
 
+	// Getters over the live results, so whoever reads them follows the changes.
 	return {
 		survey,
-		// A getter over the live lists, so an answer coming in takes its author off the list.
-		// Somebody can hold both kinds of registration, so the two are deduplicated by user.
+		get answers() {
+			return answers();
+		},
+		// one part per person and conference: nobody is in both lists
 		get usersNotAnswered() {
-			const byId = new Map(
-				[...delegationMembers, ...singleParticipants].map((row) => [row.user.id, row.user])
-			);
-			return [...byId.values()];
+			return [...delegationMembers(), ...singleParticipants()].map((row) => row.user);
+		},
+		get notAnsweredCount() {
+			return membersOpen.current + singlesOpen.current;
 		}
 	};
 }

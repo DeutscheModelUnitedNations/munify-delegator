@@ -7,7 +7,7 @@ import type { Page } from '@playwright/test';
 export async function nationRoleId(page: Page, conferenceId: string, alpha3Code: string) {
 	const res = await page.request.post('/api/graphql', {
 		data: {
-			query: `query ($c: ID!, $n: String!) {
+			query: `query ($c: ID!, $n: ID!) {
 				conferenceRoles(where: { conferenceId: { eq: $c }, nationAlpha3Code: { eq: $n } }) { id }
 			}`,
 			variables: { c: conferenceId, n: alpha3Code }

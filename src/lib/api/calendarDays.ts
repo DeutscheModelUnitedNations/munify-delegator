@@ -48,7 +48,7 @@ export function calendarDaysOf(conferenceId: string) {
 
 /** The conference's schedule: its days with their tracks and entries, in the order they happen */
 export function fetchCalendarDays(conferenceId: string) {
-	return client.liveQuery.calendarDays({
+	return client.subscribe.calendarDays({
 		__args: calendarDaysOf(conferenceId),
 		...calendarDayFields
 	});

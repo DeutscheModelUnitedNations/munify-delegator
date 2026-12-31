@@ -1,16 +1,16 @@
 <script lang="ts">
-	import type { CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+	import type { CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 	import { allColors, getColorConfig } from './calendarColors';
 	import { m } from '#lib/paraglide/messages';
 
 	interface Props {
-		value: CalendarentrycolorEnum;
-		onchange: (color: CalendarentrycolorEnum) => void;
+		value: CalendarEntryColorEnum;
+		onchange: (color: CalendarEntryColorEnum) => void;
 	}
 
 	let { value, onchange }: Props = $props();
 
-	const colorLabels: Record<CalendarentrycolorEnum, () => string> = {
+	const colorLabels: Record<CalendarEntryColorEnum, () => string> = {
 		SESSION: () => m.calendarSession(),
 		WORKSHOP: () => m.calendarWorkshop(),
 		LOGISTICS: () => m.calendarLogistics(),

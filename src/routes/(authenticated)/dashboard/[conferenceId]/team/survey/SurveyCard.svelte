@@ -16,7 +16,7 @@
 	let { surveyId, conferenceId, conferenceTimezone, onDelete }: Props = $props();
 
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({
+		await client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			title: true,

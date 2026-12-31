@@ -1,15 +1,15 @@
-import type { ConferencestateEnum } from '#lib/api/rumbleClient/client';
+import type { ConferenceStateEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 
 export type ConferenceGroupKey = 'active' | 'registration' | 'preparation' | 'upcoming' | 'past';
 
 interface Groupable {
-	state: ConferencestateEnum;
+	state: ConferenceStateEnum;
 	startConference: Date;
 }
 
 /** Top to bottom: what is happening now first, what is over last. */
-const groupOrder: { key: ConferenceGroupKey; state: ConferencestateEnum }[] = [
+const groupOrder: { key: ConferenceGroupKey; state: ConferenceStateEnum }[] = [
 	{ key: 'active', state: 'ACTIVE' },
 	{ key: 'registration', state: 'PARTICIPANT_REGISTRATION' },
 	{ key: 'preparation', state: 'PREPARATION' },
@@ -62,12 +62,12 @@ export function conferenceGroupIcon(key: ConferenceGroupKey) {
 }
 
 /** The icon a conference state goes by: the one of the group that state lands in. */
-export function conferenceStateIcon(state: ConferencestateEnum) {
+export function conferenceStateIcon(state: ConferenceStateEnum) {
 	const group = groupOrder.find((entry) => entry.state === state);
 	return group ? conferenceGroupIcon(group.key) : conferenceGroupIcon('upcoming');
 }
 
-const stateLabels: Record<ConferencestateEnum, () => string> = {
+const stateLabels: Record<ConferenceStateEnum, () => string> = {
 	ACTIVE: m.conferenceStateActive,
 	PARTICIPANT_REGISTRATION: m.conferenceStateRegistration,
 	PREPARATION: m.conferenceStatePreparation,
@@ -76,6 +76,6 @@ const stateLabels: Record<ConferencestateEnum, () => string> = {
 };
 
 /** The short name of a conference state, for badges. */
-export function conferenceStateLabel(state: ConferencestateEnum) {
+export function conferenceStateLabel(state: ConferenceStateEnum) {
 	return stateLabels[state]();
 }

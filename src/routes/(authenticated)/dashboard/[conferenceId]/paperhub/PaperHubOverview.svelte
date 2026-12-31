@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import { resolve } from '$app/paths';
+	import { groupPapersByCommittee } from '#lib/helpers/papersByCommittee';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
-	import type { PaperstatusEnum, ReviewhelpstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum, ReviewHelpStatusEnum } from '#lib/api/rumbleClient/client';
 	import PaperStatusBadges from './PaperStatusBadges.svelte';
 	import PaperStatusDistribution from './PaperStatusDistribution.svelte';
 	import PaperTable from './PaperTable.svelte';
@@ -51,7 +52,7 @@
 		await Promise.all([
 			getCurrentUser(),
 			fetchMyPaperHubRoles(conferenceId),
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 				name: true,
 				abbreviation: true,
@@ -73,7 +74,7 @@
 
 	// The papers the caller has a review draft for (an AI assistant may have written it).
 	const myDrafts = $derived(
-		await client.liveQuery.myPaperReviewDrafts({ __args: { conferenceId }, paperId: true })
+		await client.subscribe.myPaperReviewDrafts({ __args: { conferenceId }, paperId: true })
 	);
 	const draftPaperIds = $derived(new Set(myDrafts.map((draft) => draft.paperId)));
 	// The papers other reviewers are working on: who and since when, never whether a person or an
@@ -81,7 +82,7 @@
 	const othersDrafts = $derived(
 		myRoles.isReviewer
 			? draftsByPaper(
-					await client.liveQuery.reviewDraftsInProgress({
+					await client.subscribe.reviewDraftsInProgress({
 						__args: { conferenceId },
 						paperId: true,
 						reviewerId: true,
@@ -124,12 +125,14 @@
 		});
 	}
 
-	function fetchGroupedPapers() {
-		return client.query.findPapersGroupedByCommittee({
-			__args: { conferenceId },
-			committee: { id: true, name: true, abbreviation: true },
-			agendaItems: { agendaItem: { id: true }, papers: paperSelection }
-		});
+	async function fetchGroupedPapers() {
+		return groupPapersByCommittee(
+			await client.query.findAgendaItemPapers({
+				__args: { conferenceId },
+				...paperSelection,
+				agendaItem: { id: true, committee: { id: true, name: true, abbreviation: true } }
+			})
+		);
 	}
 
 	type Paper = Awaited<ReturnType<typeof fetchIntroductionPapers>>[number];
@@ -148,7 +151,7 @@
 		currentStatus
 	}: {
 		agendaItemId: string;
-		currentStatus: ReviewhelpstatusEnum;
+		currentStatus: ReviewHelpStatusEnum;
 	}) => {
 		const nextStatus =
 			currentStatus === 'UNSPECIFIED'
@@ -178,7 +181,7 @@
 	const openGroup = createExpandedPaperGroup();
 
 	// Status counting helper
-	const countByStatus = (papers: { status: PaperstatusEnum }[]) => ({
+	const countByStatus = (papers: { status: PaperStatusEnum }[]) => ({
 		// papers sent back without a review are left out of the totals
 		total: papers.filter((p) => countsInPaperStatistics(p.status)).length,
 		SUBMITTED: papers.filter((p) => p.status === 'SUBMITTED').length,
@@ -209,7 +212,7 @@
 	let statsCommittees = $derived.by(() => {
 		const withPapers = committeeGroups
 			.filter((c) => (c.papers?.length ?? 0) > 0)
-			.map((c) => ({
+			.map((c): { name: string; abbreviation: string; papers: Paper[] } => ({
 				name: c.committee.name,
 				abbreviation: c.committee.abbreviation,
 				papers: c.papers ?? []

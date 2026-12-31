@@ -1,9 +1,13 @@
-import { client, type MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
+import { fetchAllRows } from '#lib/api/allRows';
+import { client, type MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import formatNames from '#lib/helpers/formatNames';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
+import type { FormalityStatuses } from '#lib/components/userCard/formalities';
 import { personBadge, placardBadges, type Badge, type BadgeSeat } from '#lib/helpers/badgeCsv';
 import { sortedBadges, tableBadges, type SortableBadge } from './badgeOrder';
+import { registrationComplete, selectBadges, type BadgeSelection } from './badgeRegistration';
+import { fetchConferenceStart } from './participantStatuses';
 
 /** The rows of the badge generator's CSVs, read when one is downloaded. */
 
@@ -14,9 +18,14 @@ function badgeUser(conferenceId: string) {
 		givenName: true,
 		familyName: true,
 		pronouns: true,
+		birthday: true,
 		conferenceParticipants: {
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			id: true,
+			paymentStatus: true,
+			termsAndConditions: true,
+			guardianConsent: true,
+			mediaConsent: true,
 			mediaConsentStatus: true
 		}
 	} as const;
@@ -29,17 +38,25 @@ interface BadgeUser {
 	pronouns: string | null;
 }
 
+/** A user as `badgeUser` selects them. */
+interface ParticipantUser extends BadgeUser {
+	birthday: Date | null;
+	conferenceParticipants: FormalityStatuses[];
+}
+
 /** One person's nametag, with what it is sorted by. */
 function sortableBadge({
 	user,
 	mediaConsentStatus,
 	seat,
-	label
+	label,
+	complete
 }: {
 	user: BadgeUser;
-	mediaConsentStatus: MediaconsentstatusEnum;
+	mediaConsentStatus: MediaConsentStatusEnum;
 	seat: BadgeSeat;
 	label: string;
+	complete: boolean;
 }): SortableBadge {
 	const name = formatNames({
 		givenName: user.givenName ?? undefined,
@@ -52,92 +69,121 @@ function sortableBadge({
 			seat
 		}),
 		label,
-		familyName: user.familyName
+		familyName: user.familyName,
+		complete
 	};
 }
 
-/** The person's media consent in this conference, as `badgeUser` selects it. */
-function mediaConsentOf(user: {
-	conferenceParticipants: { mediaConsentStatus: MediaconsentstatusEnum }[];
-}): MediaconsentstatusEnum {
-	return user.conferenceParticipants[0]?.mediaConsentStatus ?? 'NOT_SET';
+/** The nametag of somebody taking part, with their photo consent and whether anything is open. */
+function participantBadge({
+	user,
+	seat,
+	label,
+	startConference,
+	supervisor
+}: {
+	user: ParticipantUser;
+	seat: BadgeSeat;
+	label: string;
+	startConference: Date | null;
+	/** Set for supervisors */
+	supervisor?: { plansOwnAttendenceAtConference: boolean };
+}) {
+	const status = user.conferenceParticipants.at(0);
+	return sortableBadge({
+		user,
+		mediaConsentStatus: status?.mediaConsentStatus ?? 'NOT_SET',
+		seat,
+		label,
+		complete: registrationComplete({ status, birthday: user.birthday, startConference, supervisor })
+	});
 }
 
 /** Someone holding a role that has no flag: shown by the role's name under the UN flag. */
-function labelBadge({
-	user,
-	label
-}: {
-	user: BadgeUser & Parameters<typeof mediaConsentOf>[0];
-	label: string;
-}) {
-	return sortableBadge({
-		user,
-		mediaConsentStatus: mediaConsentOf(user),
-		label,
-		seat: { kind: 'label', label }
-	});
-}
+const labelBadge = ({
+	label,
+	...person
+}: Pick<Parameters<typeof participantBadge>[0], 'user' | 'label' | 'startConference'>) =>
+	participantBadge({ ...person, label, seat: { kind: 'label', label } });
 
 export async function committeeBadges({
 	conferenceId,
-	committeeId
+	committeeId,
+	selection
 }: {
 	conferenceId: string;
 	committeeId: string;
+	selection: BadgeSelection;
 }): Promise<Badge[]> {
-	const committee = await client.query.committee({
-		__args: { id: committeeId },
-		abbreviation: true,
-		delegationMembers: {
-			user: badgeUser(conferenceId),
-			delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
-		}
+	const [committee, startConference] = await Promise.all([
+		client.query.committee({
+			__args: { id: committeeId },
+			abbreviation: true,
+			delegationMembers: {
+				user: badgeUser(conferenceId),
+				delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
+			}
+		}),
+		fetchConferenceStart(conferenceId)
+	]);
+	const rows = committee.delegationMembers.flatMap(({ user, delegation }) => {
+		const nation = delegation.assignedRole?.nation;
+		if (!nation) return [];
+		const countryName = getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code);
+		return [
+			participantBadge({
+				user,
+				startConference,
+				label: countryName,
+				seat: {
+					kind: 'nation',
+					alpha2Code: nation.alpha2Code,
+					countryName,
+					committee: committee.abbreviation
+				}
+			})
+		];
 	});
-	return sortedBadges(
-		committee.delegationMembers.flatMap(({ user, delegation }) => {
-			const nation = delegation.assignedRole?.nation;
-			if (!nation) return [];
-			const countryName = getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code);
-			return [
-				sortableBadge({
-					user,
-					mediaConsentStatus: mediaConsentOf(user),
-					label: countryName,
-					seat: {
-						kind: 'nation',
-						alpha2Code: nation.alpha2Code,
-						countryName,
-						committee: committee.abbreviation
-					}
-				})
-			];
-		})
-	);
+	return sortedBadges(selectBadges({ rows, selection }));
 }
 
+/** The conference whose nametags are read, and its start, which decides who is of age. */
+interface BadgeSource {
+	conferenceId: string;
+	startConference: Date | null;
+}
+
+const badgeSource = async (conferenceId: string): Promise<BadgeSource> => ({
+	conferenceId,
+	startConference: await fetchConferenceStart(conferenceId)
+});
+
 /** Every delegate of a nation, in whatever committee (or none yet). */
-async function nationBadgeRows(conferenceId: string) {
-	const members = await client.query.delegationMembers({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				delegation: { assignedRole: { kind: 'NATION' } }
-			}
-		},
-		user: badgeUser(conferenceId),
-		assignedCommittee: { abbreviation: true },
-		delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
-	});
+async function nationBadgeRows({ conferenceId, startConference }: BadgeSource) {
+	const members = await fetchAllRows((page) =>
+		client.query.delegationMembers({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					delegation: { assignedRole: { kind: { eq: 'NATION' } } }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			assignedCommittee: { abbreviation: true },
+			delegation: { assignedRole: { nation: { alpha2Code: true, alpha3Code: true } } }
+		})
+	);
 	return members.flatMap(({ user, assignedCommittee, delegation }) => {
 		const nation = delegation.assignedRole?.nation;
 		if (!nation) return [];
 		const countryName = getFullTranslatedCountryNameFromISO3Code(nation.alpha3Code);
 		return [
 			{
-				...sortableBadge({
+				...participantBadge({
 					user,
-					mediaConsentStatus: mediaConsentOf(user),
+					startConference,
 					label: countryName,
 					seat: {
 						kind: 'nation',
@@ -152,46 +198,63 @@ async function nationBadgeRows(conferenceId: string) {
 	});
 }
 
-async function nonStateActorBadgeRows(conferenceId: string) {
-	const members = await client.query.delegationMembers({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				delegation: { assignedRole: { kind: 'NON_STATE_ACTOR' } }
-			}
-		},
-		user: badgeUser(conferenceId),
-		delegation: { assignedRole: { name: true } }
-	});
+async function nonStateActorBadgeRows({ conferenceId, startConference }: BadgeSource) {
+	const members = await fetchAllRows((page) =>
+		client.query.delegationMembers({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					delegation: { assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } } }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			delegation: { assignedRole: { name: true } }
+		})
+	);
 	return members.flatMap(({ user, delegation }) =>
-		delegation.assignedRole ? [labelBadge({ user, label: delegation.assignedRole.name ?? '' })] : []
+		delegation.assignedRole
+			? [labelBadge({ user, startConference, label: delegation.assignedRole.name ?? '' })]
+			: []
 	);
 }
 
-async function singleParticipantBadgeRows(conferenceId: string) {
-	const singles = await client.query.singleParticipants({
-		__args: {
-			where: {
-				conference: { id: { eq: conferenceId } },
-				assignedRoleId: { isNotNull: true }
-			}
-		},
-		user: badgeUser(conferenceId),
-		assignedRole: { name: true }
-	});
+async function singleParticipantBadgeRows({ conferenceId, startConference }: BadgeSource) {
+	const singles = await fetchAllRows((page) =>
+		client.query.singleParticipants({
+			__args: {
+				where: {
+					conference: { id: { eq: conferenceId } },
+					assignedRoleId: { isNotNull: true }
+				},
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			assignedRole: { name: true }
+		})
+	);
 	return singles.flatMap(({ user, assignedRole }) =>
-		assignedRole ? [labelBadge({ user, label: assignedRole.name ?? '' })] : []
+		assignedRole ? [labelBadge({ user, startConference, label: assignedRole.name ?? '' })] : []
 	);
 }
 
 /** Supervisors with at least one student who got a seat; the others have nothing to attend. */
-async function supervisorBadgeRows(conferenceId: string) {
-	const supervisors = await client.query.conferenceSupervisors({
-		__args: { where: { conference: { id: { eq: conferenceId } } } },
-		user: badgeUser(conferenceId),
-		supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
-		supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
-	});
+async function supervisorBadgeRows({ conferenceId, startConference }: BadgeSource) {
+	const supervisors = await fetchAllRows((page) =>
+		client.query.conferenceSupervisors({
+			__args: {
+				where: { conference: { id: { eq: conferenceId } } },
+				orderBy: { id: 'asc' },
+				...page
+			},
+			user: badgeUser(conferenceId),
+			plansOwnAttendenceAtConference: true,
+			supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
+			supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
+		})
+	);
 	return supervisors
 		.filter(
 			(supervisor) =>
@@ -202,24 +265,58 @@ async function supervisorBadgeRows(conferenceId: string) {
 					(single) => single.applied && single.assignedRole
 				)
 		)
-		.map(({ user }) =>
-			sortableBadge({
+		.map(({ user, plansOwnAttendenceAtConference }) =>
+			participantBadge({
 				user,
-				mediaConsentStatus: mediaConsentOf(user),
+				startConference,
+				supervisor: { plansOwnAttendenceAtConference },
 				label: m.supervisor(),
 				seat: { kind: 'image', label: m.supervisor(), image: 'supervisor' }
 			})
 		);
 }
 
-export const nonStateActorBadges = async (conferenceId: string) =>
-	sortedBadges(await nonStateActorBadgeRows(conferenceId));
+/** Everyone without a nation: non-state actors, individual roles and supervisors. */
+const otherBadgeRows = async (source: BadgeSource) =>
+	(
+		await Promise.all([
+			nonStateActorBadgeRows(source),
+			singleParticipantBadgeRows(source),
+			supervisorBadgeRows(source)
+		])
+	).flat();
 
-export const singleParticipantBadges = async (conferenceId: string) =>
-	sortedBadges(await singleParticipantBadgeRows(conferenceId));
+/** A file of one kind of people, from the function that reads their rows. */
+const badgeFile =
+	(readRows: (source: BadgeSource) => Promise<SortableBadge[]>) =>
+	async ({ conferenceId, selection }: { conferenceId: string; selection: BadgeSelection }) =>
+		sortedBadges(
+			selectBadges({ rows: await readRows(await badgeSource(conferenceId)), selection })
+		);
 
-export const supervisorBadges = async (conferenceId: string) =>
-	sortedBadges(await supervisorBadgeRows(conferenceId));
+export const nonStateActorBadges = badgeFile(nonStateActorBadgeRows);
+export const singleParticipantBadges = badgeFile(singleParticipantBadgeRows);
+export const supervisorBadges = badgeFile(supervisorBadgeRows);
+
+/**
+ * The nametags `selection: 'complete'` leaves out of a section's files, in one file: nations first,
+ * then everyone else.
+ */
+export async function incompleteBadges({
+	conferenceId,
+	section
+}: {
+	conferenceId: string;
+	/** The files per committee hold no delegate without a committee, those per table do. */
+	section: 'committees' | 'tables';
+}): Promise<Badge[]> {
+	const source = await badgeSource(conferenceId);
+	const [nations, others] = await Promise.all([nationBadgeRows(source), otherBadgeRows(source)]);
+	const listed = nations.filter((row) => section === 'tables' || row.badge.committee);
+	return [listed, others].flatMap((rows) =>
+		sortedBadges(selectBadges({ rows, selection: 'incomplete' }))
+	);
+}
 
 export async function teamMemberBadges(conferenceId: string) {
 	const members = await client.query.teamMembers({
@@ -232,6 +329,8 @@ export async function teamMemberBadges(conferenceId: string) {
 				user,
 				mediaConsentStatus: 'ALLOWED_ALL',
 				label: m.teamBadge(),
+				// the team registers for nothing
+				complete: true,
 				seat: { kind: 'label', label: m.teamBadge() }
 			})
 		)
@@ -246,12 +345,14 @@ export async function teamMemberBadges(conferenceId: string) {
 export async function checkInTableBadges({
 	conferenceId,
 	binCount,
-	index
+	index,
+	selection
 }: {
 	conferenceId: string;
 	/** The count the bins were split into. */
 	binCount: number;
 	index: number;
+	selection: BadgeSelection;
 }): Promise<Badge[]> {
 	const groups = await client.query.nametagBinGroups({
 		__args: { conferenceId, binCount, index },
@@ -267,17 +368,16 @@ export async function checkInTableBadges({
 	);
 	const servesOthers = groups.some((group) => !group.nationAlpha3Code);
 
+	const source = await badgeSource(conferenceId);
 	const [nations, others] = await Promise.all([
-		nationNames.size > 0 ? nationBadgeRows(conferenceId) : [],
-		servesOthers
-			? Promise.all([
-					nonStateActorBadgeRows(conferenceId),
-					singleParticipantBadgeRows(conferenceId),
-					supervisorBadgeRows(conferenceId)
-				]).then((lists) => lists.flat())
-			: []
+		nationNames.size > 0 ? nationBadgeRows(source) : [],
+		servesOthers ? otherBadgeRows(source) : []
 	]);
-	return tableBadges({ nations, nationNames, others });
+	return tableBadges({
+		nations: selectBadges({ rows: nations, selection }),
+		nationNames,
+		others: selectBadges({ rows: others, selection })
+	});
 }
 
 /** Table placards for every seat of every committee: the nations and the non-state actors. */
@@ -292,7 +392,7 @@ export async function placardData(conferenceId: string) {
 			}
 		}),
 		client.query.conferenceRoles({
-			__args: { where: { conferenceId: { eq: conferenceId }, kind: 'NON_STATE_ACTOR' } },
+			__args: { where: { conferenceId: { eq: conferenceId }, kind: { eq: 'NON_STATE_ACTOR' } } },
 			name: true
 		})
 	]);

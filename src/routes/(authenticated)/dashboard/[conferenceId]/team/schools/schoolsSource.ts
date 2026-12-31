@@ -28,7 +28,7 @@ function parseSchoolRows(values: readonly unknown[] | null): SchoolRow[] {
  * school kept) changes it, so the table drops merged schools at once.
  */
 async function schoolChanges(): Promise<() => string> {
-	const newest = await client.liveQuery.schools({
+	const newest = await client.subscribe.schools({
 		__args: { orderBy: { updatedAt: 'desc' }, limit: 1 },
 		updatedAt: true
 	});

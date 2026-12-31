@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { noReviewReasonLabel, noReviewStandardText } from '#lib/helpers/noReviewReasons';
 	import { newPaperPath, returningReview } from './noReviewNotice';
@@ -8,7 +8,7 @@
 	interface Props {
 		paperId: string;
 		conferenceId: string;
-		type: PapertypeEnum;
+		type: PaperTypeEnum;
 		/** The authors read the reviewer's comment in the history; the others only the reason. */
 		forAuthor: boolean;
 	}
@@ -17,7 +17,7 @@
 
 	// The same records the history below reads, so the cache answers both
 	const paper = $derived(
-		await client.liveQuery.paper({
+		await client.subscribe.paper({
 			__args: { id: paperId },
 			versions: {
 				reviews: {

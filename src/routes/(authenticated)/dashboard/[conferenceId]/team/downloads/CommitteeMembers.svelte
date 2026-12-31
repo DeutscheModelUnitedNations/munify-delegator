@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -16,7 +17,7 @@
 	let { conferenceId }: Props = $props();
 
 	const committees = $derived(
-		await client.liveQuery.committees({
+		await client.subscribe.committees({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			id: true,
 			name: true,
@@ -26,11 +27,17 @@
 
 	async function downloadCommitteeData(committee: { id: string; abbreviation: string }) {
 		const [members, title] = await Promise.all([
-			client.query.delegationMembers({
-				__args: { where: { assignedCommitteeId: { eq: committee.id } } },
-				delegation: { assignedRole: { nation: { alpha3Code: true } } },
-				user: { givenName: true, familyName: true, email: true }
-			}),
+			fetchAllRows((page) =>
+				client.query.delegationMembers({
+					__args: {
+						where: { assignedCommitteeId: { eq: committee.id } },
+						orderBy: { id: 'asc' },
+						...page
+					},
+					delegation: { assignedRole: { nation: { alpha3Code: true } } },
+					user: { givenName: true, familyName: true, email: true }
+				})
+			),
 			fetchConferenceTitle(conferenceId)
 		]);
 

@@ -1,4 +1,4 @@
-import type { ApiContext } from '#api/rumble';
+import { type ApiContext } from '#api/rumble';
 
 /**
  * Who may read the country information's World Bank figures: everybody signed in. They are public

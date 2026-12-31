@@ -135,6 +135,11 @@ export function createPoolSearch() {
 		/** Whether what is typed is not what the pool shows yet */
 		get settling() {
 			return typed.trim() !== term;
+		},
+		/** Empties the search at once, without waiting for typing to pause. */
+		clear() {
+			typed = '';
+			term = '';
 		}
 	};
 }

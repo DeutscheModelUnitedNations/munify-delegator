@@ -18,7 +18,7 @@ export function fetchTeamInboxes({
 }) {
 	return Promise.all([
 		fetchTeamAccess(conferenceId),
-		client.liveQuery.teamFunctions({
+		client.subscribe.teamFunctions({
 			__args: {
 				where: { teamMember: { userId: { eq: userId }, conferenceId: { eq: conferenceId } } }
 			},
@@ -28,7 +28,7 @@ export function fetchTeamInboxes({
 			roleId: true,
 			role: { name: true }
 		}),
-		client.liveQuery.committees({
+		client.subscribe.committees({
 			__args: { where: { conferenceId: { eq: conferenceId } } },
 			abbreviation: true
 		})

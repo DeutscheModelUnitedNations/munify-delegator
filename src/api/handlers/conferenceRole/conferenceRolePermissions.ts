@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isTeamMemberOfConference,
@@ -10,12 +10,12 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed } from '#api/services/authHelper/utils';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertAllowed, allowed } from '#api/services/authHelper/utils';
+import { assertFindFirstExists } from '#api/services/rows';
 
 export function registerConferenceRoleAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`), with only these columns.
-	abilityBuilder.conferenceRole.allow('read').when(
+	abilities.conferenceRole.allow('read').when(
 		linkedChase({
 			where: { conference: MIRRORED_CONFERENCE },
 			columns: {
@@ -32,13 +32,13 @@ export function registerConferenceRoleAbilities() {
 
 	// Everybody who may read the conference (`readableConference`) reads its roles: they are part
 	// of its seat overview. The nations they stand for are global reference data and public.
-	abilityBuilder.conferenceRole.allow('read').when(liveWhere(readableConferenceRows));
-	abilityBuilder.conferenceRole.allow(['update', 'delete']).when(systemAdmin);
+	abilities.conferenceRole.allow('read').when(liveWhere(readableConferenceRows));
+	abilities.conferenceRole.allow(['update', 'delete']).when(systemAdmin);
 
 	// Seat planning (project management and content lead) updates and deletes the non-state actors
 	// and custom roles (the press, …) of its conference. Nation roles follow the committee seats
 	// (`setCommitteeNationSeat`) and are not edited directly.
-	abilityBuilder.conferenceRole.allow(['update', 'delete']).when(
+	abilities.conferenceRole.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const team = isTeamMemberOfConference({ ...args, roles: SEAT_PLANNING_ROLES });
 			return team && { ...team, kind: { in: ['NON_STATE_ACTOR' as const, 'CUSTOM' as const] } };
@@ -77,12 +77,9 @@ export async function assertCanUpdateConferenceRole({
 	id: string;
 	kind: PlannedRoleKind;
 }) {
-	const updateFilter = (await ctx.abilities.conferenceRole.filter('update')).merge({
-		where: { id, kind }
-	});
 	return db.query.conferenceRole
 		.findFirst({
-			where: updateFilter.query.single.where,
+			where: await allowed({ ctx, table: 'conferenceRole', action: 'update', where: { id, kind } }),
 			columns: { id: true, conferenceId: true, kind: true, seatAmount: true }
 		})
 		.then(assertFindFirstExists);

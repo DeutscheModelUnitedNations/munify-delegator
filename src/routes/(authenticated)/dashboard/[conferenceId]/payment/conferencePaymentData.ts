@@ -2,7 +2,7 @@ import { client } from '#lib/api/rumbleClient/client';
 
 /** The bank details every payment page needs to render a transfer reference. */
 export function fetchConferencePaymentData(conferenceId: string) {
-	return client.liveQuery.conference({
+	return client.subscribe.conference({
 		__args: { id: conferenceId },
 		id: true,
 		title: true,

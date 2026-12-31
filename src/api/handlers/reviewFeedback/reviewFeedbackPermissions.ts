@@ -1,4 +1,4 @@
-import { abilityBuilder, type ApiContext } from '#api/rumble';
+import { abilities, type ApiContext } from '#api/rumble';
 import { systemAdmin } from '#api/services/authHelper/rules';
 import { callerUserId } from '#api/services/authHelper/utils';
 import { callerFacts } from '#api/services/authHelper/callerFacts';
@@ -11,8 +11,8 @@ import { db } from '#api/db/db';
  * rows have no object type: nobody reads them but through `reviewFeedbackStatistics`.
  */
 export function registerReviewFeedbackAbilities() {
-	abilityBuilder.reviewFeedback.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.reviewFeedbackReceipt.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.reviewFeedback.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.reviewFeedbackReceipt.allow(['read', 'update', 'delete']).when(systemAdmin);
 }
 
 /**

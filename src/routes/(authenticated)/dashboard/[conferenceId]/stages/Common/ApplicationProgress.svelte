@@ -29,7 +29,7 @@
 	let { conferenceId, applied, pendingText, steps, onComplete, blockers }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			applicationDeadline: true,
 			timezone: true

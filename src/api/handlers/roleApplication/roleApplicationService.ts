@@ -1,6 +1,6 @@
 import { db, schema } from '#api/db/db';
 import { roleApplicationPubsub } from '#api/pubsub';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { count } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { lockDelegation } from '#api/handlers/delegation/lockDelegation';

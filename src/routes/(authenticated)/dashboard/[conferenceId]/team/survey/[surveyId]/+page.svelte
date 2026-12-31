@@ -15,7 +15,7 @@
 
 	// Only the header; each tab fetches what it shows.
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({
+		await client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			title: true,

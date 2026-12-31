@@ -21,15 +21,13 @@ export async function fetchMyPaperHubRoles(conferenceId: string) {
 	};
 
 	const [teamMembers, supervisors] = await Promise.all([
-		client.liveQuery.teamMembers({
+		client.subscribe.teamMembers({
 			__args: {
-				// `role` is a plain enum in the API's filter, not a where-input, and a sibling of
-				// `OR` does not constrain its branches - so each alternative repeats the scope.
-				where: { OR: PAPER_ROLES.map((role) => ({ role, ...forUser })) }
+				where: { ...forUser, role: { in: [...PAPER_ROLES] } }
 			},
 			role: true
 		}),
-		client.liveQuery.conferenceSupervisors({
+		client.subscribe.conferenceSupervisors({
 			__args: { where: forSupervisor },
 			id: true,
 			supervisedDelegationMembers: { delegation: { id: true } }

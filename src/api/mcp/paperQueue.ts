@@ -3,7 +3,7 @@ import type { AppLinks } from './appLinks';
 
 /**
  * `paper_queue`: the papers waiting for a review, oldest first, for whoever reviews papers. It
- * reads what the paper hub reads (`findPapersGroupedByCommittee`, `findIntroductionPapers`), so
+ * reads what the paper hub reads (`findAgendaItemPapers`, `findIntroductionPapers`), so
  * the read ability decides which papers come back, and the caller's own review drafts
  * (`myPaperReviewDrafts`), so an assistant sees what it or the reviewer already started, and the
  * other reviewers' (`reviewDraftsInProgress`), so it does not start on a paper somebody else is
@@ -17,12 +17,9 @@ const PAPER_FIELDS = `
 
 export const PAPER_QUEUE_QUERY = `
 query McpPaperQueue($conferenceId: ID!) {
-	findPapersGroupedByCommittee(conferenceId: $conferenceId) {
-		committee { id abbreviation }
-		agendaItems {
-			agendaItem { id title reviewHelpStatus }
-			papers { ${PAPER_FIELDS} }
-		}
+	findAgendaItemPapers(conferenceId: $conferenceId) {
+		${PAPER_FIELDS}
+		agendaItem { id title reviewHelpStatus committee { id abbreviation } }
 	}
 	findIntroductionPapers(conferenceId: $conferenceId) { ${PAPER_FIELDS} }
 	myPaperReviewDrafts(conferenceId: $conferenceId) { paperId updatedAt lastEditedVia }
@@ -86,19 +83,16 @@ const paperSchema = z.object({
 });
 
 export const paperQueueDataSchema = z.object({
-	findPapersGroupedByCommittee: z.array(
-		z.object({
-			committee: z.object({ id: z.string(), abbreviation: z.string() }),
-			agendaItems: z.array(
-				z.object({
-					agendaItem: z.object({
-						id: z.string(),
-						title: z.string(),
-						reviewHelpStatus: z.string()
-					}),
-					papers: z.array(paperSchema)
+	findAgendaItemPapers: z.array(
+		paperSchema.extend({
+			agendaItem: z
+				.object({
+					id: z.string(),
+					title: z.string(),
+					reviewHelpStatus: z.string(),
+					committee: z.object({ id: z.string(), abbreviation: z.string() }).nullable()
 				})
-			)
+				.nullable()
 		})
 	),
 	findIntroductionPapers: z.array(paperSchema),
@@ -149,11 +143,11 @@ interface PlacedPaper {
 
 function placedPapers(data: PaperQueueData): PlacedPaper[] {
 	return [
-		...data.findPapersGroupedByCommittee.flatMap(({ committee, agendaItems }) =>
-			agendaItems.flatMap(({ agendaItem, papers }) =>
-				papers.map((paper) => ({ paper, committee, agendaItem }))
-			)
-		),
+		...data.findAgendaItemPapers.map((paper) => ({
+			paper,
+			committee: paper.agendaItem?.committee ?? null,
+			agendaItem: paper.agendaItem
+		})),
 		...data.findIntroductionPapers.map((paper) => ({ paper, committee: null, agendaItem: null }))
 	];
 }

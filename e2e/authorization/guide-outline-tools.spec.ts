@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { E2E_GUIDE } from '../seed/guide';
+import { codeOf } from '../support/errors';
 
 // The guide sidebar change by change (src/api/handlers/guideOutline/guideOutlineTools.ts), as the
 // MCP tools call it: `editGuide` of the conference only, pages and roles of that conference only,
@@ -9,7 +10,7 @@ import { E2E_GUIDE } from '../seed/guide';
 
 type GraphQLResult = {
 	data?: Record<string, unknown> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -19,8 +20,6 @@ async function gql(page: Page, query: string, variables: Record<string, unknown>
 	});
 	return (await res.json()) as GraphQLResult;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: import('@playwright/test').Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();

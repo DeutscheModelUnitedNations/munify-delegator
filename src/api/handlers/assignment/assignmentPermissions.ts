@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { type ApiContext, abilityBuilder } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isTeamMemberOfConference,
@@ -11,9 +12,9 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { apiError } from '#api/services/errors';
-import type { ReviewedApplication } from './assignmentService';
+import type { GroupMove, ReviewedApplication } from './assignmentService';
 import { m } from '#lib/paraglide/messages';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 
 /**
  * Matches draft rows of a conference where the caller is participant care (project management and
@@ -26,28 +27,28 @@ export function registerAssignmentAbilities() {
 	// The assignment draft (reviews, units, planned single roles, weights) is participant care's
 	// alone: they read, update and delete it in their conference.
 	const all = ['read', 'update', 'delete'] as const;
-	abilityBuilder.assignmentReview.allow([...all]).when(systemAdmin);
-	abilityBuilder.assignmentReview.allow([...all]).when(liveWhere(participantCareDraft));
-	abilityBuilder.assignmentUnit.allow([...all]).when(systemAdmin);
-	abilityBuilder.assignmentUnit.allow([...all]).when(liveWhere(participantCareDraft));
-	abilityBuilder.assignmentUnitMember.allow([...all]).when(systemAdmin);
+	abilities.assignmentReview.allow([...all]).when(systemAdmin);
+	abilities.assignmentReview.allow([...all]).when(liveWhere(participantCareDraft));
+	abilities.assignmentUnit.allow([...all]).when(systemAdmin);
+	abilities.assignmentUnit.allow([...all]).when(liveWhere(participantCareDraft));
+	abilities.assignmentUnitMember.allow([...all]).when(systemAdmin);
 	// a unit member has no conference of its own: its unit's
-	abilityBuilder.assignmentUnitMember.allow([...all]).when(
+	abilities.assignmentUnitMember.allow([...all]).when(
 		liveWhere((args) => {
 			const unit = participantCareDraft(args);
 			return hop(unit, (unit) => ({ unit }));
 		})
 	);
-	abilityBuilder.assignmentSingleRole.allow([...all]).when(systemAdmin);
+	abilities.assignmentSingleRole.allow([...all]).when(systemAdmin);
 	// nor has a planned single role: the single participant's part in the conference holds it
-	abilityBuilder.assignmentSingleRole.allow([...all]).when(
+	abilities.assignmentSingleRole.allow([...all]).when(
 		liveWhere((args) => {
 			const participant = participantCareDraft(args);
 			return hop(participant, (participant) => ({ singleParticipant: { participant } }));
 		})
 	);
-	abilityBuilder.assignmentWeights.allow([...all]).when(systemAdmin);
-	abilityBuilder.assignmentWeights.allow([...all]).when(liveWhere(participantCareDraft));
+	abilities.assignmentWeights.allow([...all]).when(systemAdmin);
+	abilities.assignmentWeights.allow([...all]).when(liveWhere(participantCareDraft));
 }
 
 /** Refuses unless the caller holds `manageParticipants` (participant care) in the conference. */
@@ -129,11 +130,36 @@ export async function assertCanReviewApplication({
 /** Refuses (NOT_FOUND) unless the caller's update ability reaches the draft unit. Returns it. */
 export async function assertCanAssignUnit({ ctx, unitId }: { ctx: ApiContext; unitId: string }) {
 	return db.query.assignmentUnit
-		.findFirst(
-			(await ctx.abilities.assignmentUnit.filter('update')).merge({ where: { id: unitId } }).query
-				.single
-		)
+		.findFirst({
+			where: await allowed({
+				ctx,
+				table: 'assignmentUnit',
+				action: 'update',
+				where: { id: unitId }
+			})
+		})
 		.then(assertFindFirstExists);
+}
+
+/**
+ * Refuses (NOT_FOUND) a move of `assignGroups` whose unit (`assertCanAssignUnit`) or delegation
+ * (`assertCanAssignDelegation`) the caller may not assign. Returns it as `planGroupMoves` takes it.
+ */
+export async function assertCanMoveGroup({
+	ctx,
+	move
+}: {
+	ctx: ApiContext;
+	move: { delegationId?: string | null; unitId?: string | null; roleId?: string | null };
+}): Promise<GroupMove> {
+	const roleId = move.roleId || null;
+	if (move.unitId) {
+		const unit = await assertCanAssignUnit({ ctx, unitId: move.unitId });
+		return { kind: 'unit', unitId: unit.id, roleId };
+	}
+	// the arguments' schema makes sure a move without a unit names a delegation
+	const delegation = await assertCanAssignDelegation({ ctx, id: move.delegationId ?? '' });
+	return { kind: 'delegation', delegation, roleId };
 }
 
 /** Refuses (INVALID_INPUT) a split naming anyone who is not a member of the delegation. */

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 
 	/**
@@ -7,7 +7,7 @@
 	 * mode, and the reviewer's switch between viewing and editing.
 	 */
 	interface Props {
-		status: PaperstatusEnum;
+		status: PaperStatusEnum;
 		viewMode: 'author' | 'reviewer';
 		isReviewer: boolean;
 		reviewerEditMode: boolean;

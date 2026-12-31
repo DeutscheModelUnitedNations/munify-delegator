@@ -102,6 +102,19 @@ describe('openIdLink', () => {
 		});
 	});
 
+	test('an invitation letter goes to its public check, signed in or not', async () => {
+		const code = await sign({
+			kind: 'invitationLetter',
+			issuedAt: 0,
+			letter: { t: 'T', s: 0, e: 0, r: 'R', g: 'G', p: [['A', 1]] }
+		});
+		for (const signedIn of [false, true]) {
+			expect(await open({ code, signedIn }).outcome).toEqual({
+				redirect: `/validateInvitationLetter/${code}`
+			});
+		}
+	});
+
 	test('signed out, any other link asks for a login and checks nothing', async () => {
 		const code = await sign(live);
 		for (const text of [code, 'garbage']) {

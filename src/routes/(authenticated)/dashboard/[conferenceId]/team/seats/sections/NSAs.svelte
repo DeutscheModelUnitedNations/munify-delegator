@@ -19,9 +19,9 @@
 	// In one derived, so neither waits on the other.
 	const [nonStateActors, delegations] = $derived(
 		await Promise.all([
-			client.liveQuery.conferenceRoles({
+			client.subscribe.conferenceRoles({
 				__args: {
-					where: { conferenceId: { eq: conferenceId }, kind: 'NON_STATE_ACTOR' }
+					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'NON_STATE_ACTOR' } }
 				},
 				id: true,
 				name: true,
@@ -29,11 +29,11 @@
 				icon: true,
 				seatAmount: true
 			}),
-			client.liveQuery.delegations({
+			client.subscribe.delegations({
 				__args: {
 					where: {
 						conferenceId: { eq: conferenceId },
-						assignedRole: { kind: 'NON_STATE_ACTOR' }
+						assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
 					}
 				},
 				id: true,

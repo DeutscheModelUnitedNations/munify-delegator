@@ -76,3 +76,28 @@ export const attendanceSessionToSurveyOption = implicitManyToMany({
 	a: () => attendanceSession.id,
 	b: () => surveyOption.id
 });
+
+/**
+ * When a participant last came to their digital nametag through the QR code at participant care's
+ * counter (or any other link from outside the app). For a few minutes the team's search suggests
+ * them (`#lib/helpers/nametagOpening`). One row per person and conference, moved on by every
+ * opening and deleted once it is no longer offered, so it never becomes a record of movements.
+ */
+export const nametagOpening = snakeCase.table(
+	'nametag_opening',
+	{
+		...defaultIdAndTimestamps,
+		conferenceParticipantId: text()
+			.notNull()
+			.references(() => conferenceParticipant.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+		openedAt: timestamp({ precision: 3 })
+			.default(sql`CURRENT_TIMESTAMP`)
+			.notNull()
+	},
+	(table) => [
+		uniqueIndex('nametag_opening_conference_participant_id_key').using(
+			'btree',
+			table.conferenceParticipantId.asc().nullsLast()
+		)
+	]
+);

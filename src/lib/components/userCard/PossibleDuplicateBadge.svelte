@@ -18,7 +18,7 @@
 
 	const names = { givenName: true, familyName: true } as const;
 	const user = $derived(
-		await client.liveQuery.user({
+		await client.subscribe.user({
 			__args: { id: userId },
 			id: true,
 			duplicatesAsUser: { status: true, candidate: names },

@@ -11,7 +11,7 @@
 
 	/** Invitations that are still open: neither accepted nor withdrawn. */
 	const pendingInvitations = $derived(
-		await client.liveQuery.teamMemberInvitations({
+		await client.subscribe.teamMemberInvitations({
 			__args: {
 				where: {
 					conferenceId: { eq: conferenceId },

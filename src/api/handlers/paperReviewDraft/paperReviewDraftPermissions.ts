@@ -1,4 +1,4 @@
-import { abilityBuilder } from '#api/rumble';
+import { abilities } from '#api/rumble';
 import { PAPER_ROLES, hop } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { paperOfTeamConference } from '../paper/paperPermissions';
@@ -14,7 +14,7 @@ import { actingUserIdIfAny } from '#api/services/authHelper/utils';
  * resolvers, which check `assertCanReviewPaper`, as for sending the review.
  */
 export function registerPaperReviewDraftAbilities() {
-	abilityBuilder.paperReviewDraft.allow(['read', 'update', 'delete']).when(
+	abilities.paperReviewDraft.allow(['read', 'update', 'delete']).when(
 		liveWhere((args) => {
 			const reviewerId = actingUserIdIfAny(args.ctx);
 			if (!reviewerId) return undefined;

@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'vitest';
 import {
-	allPages,
-	SESSION_EXPORT_PAGE,
 	sessionPeopleCsvHeader,
 	sessionPeopleCsvRow,
 	sessionPeopleWhere,
@@ -73,30 +71,5 @@ describe('sessionPeopleCsvRow', () => {
 	test('a failed check reads no, a session that only records leaves it empty', () => {
 		expect(sessionPeopleCsvRow({ scan: scan(false), formatTime })[5]).toBe('Nein');
 		expect(sessionPeopleCsvRow({ scan: scan(null), formatTime })[5]).toBe('');
-	});
-});
-
-describe('allPages', () => {
-	test('asks for pages until one comes back short', async () => {
-		const full = Array.from({ length: SESSION_EXPORT_PAGE }, (_, index) => index);
-		const offsets: number[] = [];
-		const rows = await allPages(async (offset) => {
-			offsets.push(offset);
-			return offset === 0 ? full : [SESSION_EXPORT_PAGE];
-		});
-
-		expect(offsets).toEqual([0, SESSION_EXPORT_PAGE]);
-		expect(rows).toHaveLength(SESSION_EXPORT_PAGE + 1);
-	});
-
-	test('a first page that is short is the only one asked for', async () => {
-		const offsets: number[] = [];
-		const rows = await allPages(async (offset) => {
-			offsets.push(offset);
-			return ['a', 'b'];
-		});
-
-		expect(offsets).toEqual([0]);
-		expect(rows).toEqual(['a', 'b']);
 	});
 });

@@ -1,4 +1,4 @@
-import type { TeamroleEnum } from '#lib/api/rumbleClient/client';
+import type { TeamRoleEnum } from '#lib/api/rumbleClient/client';
 import { functionKey, type FunctionKey } from '#lib/dataGrid/tables/teamMembers';
 
 /** A function a member holds, as the table toggles it. */
@@ -13,7 +13,7 @@ export interface HeldFunction {
 export interface TeamMemberRow {
 	id: string;
 	userId: string;
-	role: TeamroleEnum;
+	role: TeamRoleEnum;
 	family_name: string;
 	given_name: string;
 	email: string;
@@ -32,7 +32,7 @@ type Maybe<T> = T | null | undefined;
 /** A team member as the page fetches them. */
 export interface TeamMemberEntry {
 	id: string;
-	role: TeamroleEnum;
+	role: TeamRoleEnum;
 	createdAt: Date | string;
 	user: {
 		id: string;

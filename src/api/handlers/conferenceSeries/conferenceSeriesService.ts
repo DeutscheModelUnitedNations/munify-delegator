@@ -1,4 +1,4 @@
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { z } from 'zod';
 import { db, schema } from '#api/db/db';
 import { whereRows } from '#api/db/whereRows';

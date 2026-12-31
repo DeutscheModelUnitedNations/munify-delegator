@@ -206,6 +206,16 @@ Besides name, pronouns and role, every nametag row carries the person's id and t
 
 **NSA cards (PDF)** prints a card for every member of a non-state actor delegation, A6, four to an A4 sheet with cut lines. It carries the names, the actor and its icon and a signed QR code that the scanner in CHASE checks. The card is valid until the day after the conference ends. Downloading again voids nothing and gives the same cards. A lost card is replaced one at a time in the user card with **New card**. After that, the person's earlier cards no longer scan.
 
+#### Separate incomplete registrations {#incomplete-badges}
+
+**Badge Data** and **Nametags by table** each have a switch **Separate incomplete registrations** at the top right. While it is on, the files of that section leave out everyone with something still open. They are collected in the file **Incomplete registrations** instead, nations first, then everyone else. That way no nametag lies on a table whose person has to see Participant Care first.
+
+Something is open while one of these is not **Done**: the fee payment, the binding registration, for minors the parental agreement, and the media usage agreement with its photo status. It is the same as the formalities in the user card. Supervisors who do not attend themselves have nothing open. The switch does not affect team members, placards and NSA cards.
+
+Every file shows the state at the moment of the download, so download the files with and without open points right after each other. Files without the separated people carry `complete` in their name.
+
+The [entrance check](./formalities#entrance-check) looks at the same points: whoever's nametag is separated is sent to Participant Care by the check-in page, not to a table.
+
 ### Nametags by table {#badges-by-table}
 
 The same nametags, split over the tables of the [on-site check-in](./formalities#check-in): one file per table, sorted like its table sign. The split follows the saved number of nametag groups, which you find under **View the split**. Team members are missing here, as they do not pick up their nametags at the entrance. While nobody holds a seat there are no tables.
@@ -227,7 +237,9 @@ The columns **Fee Payment**, **Terms & Conditions**, **Parental Agreement** and 
 
 ### Digital nametag QR code {#nametag-qr}
 
-**Download QR code (PDF)** makes a sign for the Participant Care counter. The QR code opens the **Digital Nametag** page of whoever scans it. Someone with a question at the counter shows it, so the team can identify them quickly and securely.
+**Download QR code (PDF)** makes a sign for the Participant Care counter. The QR code opens the **Digital Nametag** page of whoever scans it. Someone with a question at the counter scans the code and is, a moment later, at the very top of the [command palette](./overview#command-palette) (Ctrl+K) of Project Management and Participant Care. So you find them without having them spell their name.
+
+Only people who come to the page through the QR code (or another link from outside the app) are suggested. Someone who opens the nametag from their own dashboard does not appear: they scan the sign, or show you their code, which you scan with the command palette's camera. People on the waiting list and team members do not appear either. After 10 minutes the suggestion is gone.
 
 ### Committee and reference data {#committee-data}
 

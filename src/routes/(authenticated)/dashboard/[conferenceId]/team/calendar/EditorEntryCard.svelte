@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { formatClockMinutes } from '#lib/helpers/formatClock';
-	import type { CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+	import type { CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 	import { getColorConfig } from '#lib/components/calendar/calendarColors';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
@@ -14,7 +14,7 @@
 		id: string;
 		name: string;
 		icon: string | null;
-		color: CalendarentrycolorEnum;
+		color: CalendarEntryColorEnum;
 		start: number;
 		end: number;
 		location: string;

@@ -25,7 +25,7 @@ export async function fetchSavedViews({
 	userId: string;
 }): Promise<() => SavedView[]> {
 	const [views, defaults] = await Promise.all([
-		client.liveQuery.tableViews({
+		client.subscribe.tableViews({
 			__args: {
 				where: {
 					tableKey: { eq: target.table },
@@ -40,7 +40,7 @@ export async function fetchSavedViews({
 			ownerUserId: true,
 			isDefault: true
 		}),
-		client.liveQuery.tableViewDefaults({
+		client.subscribe.tableViewDefaults({
 			__args: {
 				where: { tableKey: { eq: target.table }, conferenceId: { eq: target.conferenceId } }
 			},

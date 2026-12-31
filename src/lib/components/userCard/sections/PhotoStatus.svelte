@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { MediaconsentstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 	import { photoStatusShown, type FormalityStatuses } from '../formalities';
 	import type { StatusChange } from '../tabs/participantStatus';
 	import StateMenu from '../ui/StateMenu.svelte';
@@ -15,7 +15,7 @@
 
 	let pending = $state(false);
 
-	async function select(mediaConsentStatus: MediaconsentstatusEnum) {
+	async function select(mediaConsentStatus: MediaConsentStatusEnum) {
 		pending = true;
 		try {
 			await change({ mediaConsentStatus });

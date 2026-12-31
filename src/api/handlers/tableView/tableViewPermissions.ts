@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	isSystemAdmin,
@@ -7,7 +7,7 @@ import {
 	systemAdmin
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
-import { callerUserId, grantWhere, actingUserId } from '#api/services/authHelper/utils';
+import { actingUserId, allowed, callerUserId, grantWhere } from '#api/services/authHelper/utils';
 import { apiError } from '#api/services/errors';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 import type { DataTableKey } from '#lib/dataGrid/tableKeys';
@@ -30,25 +30,25 @@ import { DATA_TABLE_PERMISSION } from '../dataTable/dataTablePermissions';
 const GLOBAL_SHARED = { shared: true, conferenceId: { isNull: true } } as const;
 
 export function registerTableViewAbilities() {
-	abilityBuilder.tableView.allow(['update', 'delete']).when(systemAdmin);
+	abilities.tableView.allow(['update', 'delete']).when(systemAdmin);
 	// a system admin reads every shared view, but nobody's personal ones
-	abilityBuilder.tableView
+	abilities.tableView
 		.allow('read')
-		.when((ctx) => grantWhere(isSystemAdmin(ctx) ? { shared: true } : undefined));
-	abilityBuilder.tableView.allow(['read', 'update', 'delete']).when((ctx) => {
+		.when(({ context: ctx }) => grantWhere(isSystemAdmin(ctx) ? { shared: true } : undefined));
+	abilities.tableView.allow(['read', 'update', 'delete']).when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return grantWhere(id ? { shared: false, ownerUserId: id } : undefined);
 	});
-	abilityBuilder.tableView.allow('read').when(
+	abilities.tableView.allow('read').when(
 		liveWhere((args) => {
 			const conference = isTeamMemberOfConference(args);
 			return conference && { shared: true, ...conference };
 		})
 	);
-	abilityBuilder.tableView
+	abilities.tableView
 		.allow('read')
-		.when((ctx) => grantWhere(callerUserId(ctx) ? GLOBAL_SHARED : undefined));
-	abilityBuilder.tableView.allow(['update', 'delete']).when(
+		.when(({ context: ctx }) => grantWhere(callerUserId(ctx) ? GLOBAL_SHARED : undefined));
+	abilities.tableView.allow(['update', 'delete']).when(
 		liveWhere((args) => {
 			const conference = isTeamMemberOfConference({
 				...args,
@@ -58,8 +58,8 @@ export function registerTableViewAbilities() {
 		})
 	);
 
-	abilityBuilder.tableViewDefault.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.tableViewDefault.allow('read').when((ctx) => {
+	abilities.tableViewDefault.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.tableViewDefault.allow('read').when(({ context: ctx }) => {
 		const id = callerUserId(ctx);
 		return grantWhere(id ? { userId: id } : undefined);
 	});
@@ -111,9 +111,9 @@ export async function loadTableViewAllowed({
 	id: string;
 	action: 'read' | 'update';
 }) {
-	const allowed = (await ctx.abilities.tableView.filter(action)).merge({ where: { id } }).query
-		.single;
-	const view = await db.query.tableView.findFirst(allowed);
+	const view = await db.query.tableView.findFirst({
+		where: await allowed({ ctx, table: 'tableView', action, where: { id } })
+	});
 	if (!view) {
 		throw apiError({
 			code: 'NOT_FOUND',

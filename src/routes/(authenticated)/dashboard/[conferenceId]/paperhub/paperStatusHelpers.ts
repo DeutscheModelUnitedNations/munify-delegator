@@ -1,6 +1,6 @@
-import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 
-const statusBadgeClasses: Record<PaperstatusEnum, string> = {
+const statusBadgeClasses: Record<PaperStatusEnum, string> = {
 	SUBMITTED: 'badge-warning',
 	REVISED: 'badge-info',
 	CHANGES_REQUESTED: 'badge-error',
@@ -12,5 +12,5 @@ const statusBadgeClasses: Record<PaperstatusEnum, string> = {
 /**
  * Returns the appropriate DaisyUI badge class for a paper status
  */
-export const getStatusBadgeClass = (status: PaperstatusEnum): string =>
+export const getStatusBadgeClass = (status: PaperStatusEnum): string =>
 	statusBadgeClasses[status] ?? 'badge-ghost';

@@ -28,7 +28,7 @@ export const STATISTICS_BLOCKS = {
 	messages: ['messages']
 } as const satisfies Record<string, readonly string[]>;
 
-export type StatisticsBlock = keyof typeof STATISTICS_BLOCKS;
+type StatisticsBlock = keyof typeof STATISTICS_BLOCKS;
 
 export const STATISTICS_BLOCK_NAMES = Object.keys(STATISTICS_BLOCKS) as [
 	StatisticsBlock,

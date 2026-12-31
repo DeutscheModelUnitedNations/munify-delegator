@@ -39,7 +39,7 @@
 			where: { user: { id: { eq: userId } }, conference: { id: { ne: conferenceId } } }
 		};
 
-		const confirmed = { where: { status: 'CONFIRMED' as const } };
+		const confirmed = { where: { status: { eq: 'CONFIRMED' as const } } };
 		const account = { givenName: true, familyName: true } as const;
 		const attendance = {
 			conferenceId: true,
@@ -50,7 +50,7 @@
 
 		const [delegationMembers, singleParticipants, supervisors, teamMembers, user] =
 			await Promise.all([
-				client.liveQuery.delegationMembers({
+				client.subscribe.delegationMembers({
 					__args: registrationOfUser,
 					id: true,
 					isHeadDelegate: true,
@@ -66,18 +66,18 @@
 					},
 					assignedCommittee: { id: true, abbreviation: true }
 				}),
-				client.liveQuery.singleParticipants({
+				client.subscribe.singleParticipants({
 					__args: registrationOfUser,
 					id: true,
 					conference: conferenceSummary,
 					assignedRole: { id: true, name: true, icon: true }
 				}),
-				client.liveQuery.conferenceSupervisors({
+				client.subscribe.conferenceSupervisors({
 					__args: registrationOfUser,
 					id: true,
 					conference: conferenceSummary
 				}),
-				client.liveQuery.teamMembers({
+				client.subscribe.teamMembers({
 					__args: forUser,
 					id: true,
 					role: true,
@@ -85,7 +85,7 @@
 				}),
 				// The accounts confirmed to be the same person, all of them (`sameLinks.ts`), with the
 				// conferences they took part in. Only the care team reads the pairs; for others, none.
-				client.liveQuery.user({
+				client.subscribe.user({
 					__args: { id: userId },
 					duplicatesAsUser: {
 						__args: confirmed,

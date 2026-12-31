@@ -13,7 +13,7 @@ interface ShipmentFigures {
 	lostAfterDays: number;
 }
 
-export interface ShipmentsHint extends ShipmentFigures {
+interface ShipmentsHint extends ShipmentFigures {
 	tone: 'info' | 'warning';
 }
 
@@ -39,7 +39,7 @@ interface TransferFigures {
 	overdueAfterDays: number;
 }
 
-export interface TransfersHint extends TransferFigures {
+interface TransfersHint extends TransferFigures {
 	tone: 'info' | 'warning';
 }
 

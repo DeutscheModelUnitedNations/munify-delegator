@@ -3,7 +3,7 @@ import { sql } from 'drizzle-orm';
 import { whereRows } from '#api/db/whereRows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { waitingListEntryPubsub } from '#api/pubsub';
 import { resolveSchoolChoice, type SchoolChoice } from '#api/handlers/school/schoolService';
 
@@ -84,6 +84,8 @@ export async function markSeatedFromWaitingList({
 		.returning({ id: schema.waitingListEntry.id, schoolId: schema.waitingListEntry.schoolId });
 	if (!entry) return undefined;
 	waitingListEntryPubsub.updated(entry.id);
+	// it leaves those waiting, whose lists and counts only hear of rows coming and going
+	waitingListEntryPubsub.removed();
 	return { schoolId: entry.schoolId };
 }
 
@@ -157,4 +159,6 @@ export async function updateWaitingListEntry({
 			.where(whereRows({ table: schema.waitingListEntry, filter: { id } }));
 	});
 	waitingListEntryPubsub.updated(id);
+	// hidden or shown again, it leaves or joins those waiting (see `markSeatedFromWaitingList`)
+	if (typeof hidden === 'boolean') waitingListEntryPubsub.created();
 }

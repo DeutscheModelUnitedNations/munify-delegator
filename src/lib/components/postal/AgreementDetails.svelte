@@ -21,7 +21,7 @@
 
 	const count = $derived(
 		(
-			await client.liveQuery.agreementDetails({
+			await client.subscribe.agreementDetails({
 				__args: { where: { conferenceParticipantId: { eq: conferenceParticipantId } } },
 				field: true
 			})

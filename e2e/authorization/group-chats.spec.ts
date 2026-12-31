@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { groupChatsFixture } from '../seed/groupChats';
+import { codeOf } from '../support/errors';
 
 // The groups of committees and custom roles and the inboxes of custom roles
 // (`src/api/handlers/chat/`, "Messages" in docs/architecture/messages.md): a group is read by the
@@ -12,7 +13,7 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 });
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -26,8 +27,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 const fixture = groupChatsFixture('auth');
 const CONFERENCE = fixture.conferenceId;
@@ -314,7 +313,7 @@ test("a custom role's group and inbox are its people's and its support's", async
 
 test('support is a custom role’s, chairs a committee’s', async ({ browser }) => {
 	const pmPage = await signedIn(browser, management.id);
-	const GIVE = `mutation ($member: ID!, $kind: TeamfunctionkindEnum!, $committee: ID, $role: ID) {
+	const GIVE = `mutation ($member: ID!, $kind: TeamFunctionKindEnum!, $committee: ID, $role: ID) {
 		giveTeamFunction(teamMemberId: $member, kind: $kind, committeeId: $committee, roleId: $role) { id }
 	}`;
 	const memberId = `e2e-team-${member.id}`;

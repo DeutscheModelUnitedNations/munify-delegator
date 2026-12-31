@@ -19,7 +19,7 @@
 	const currentUser = $derived(await getCurrentUser());
 	const participation = $derived(await fetchMyParticipation(conferenceId));
 	const table = $derived(
-		await client.liveQuery.ownNametagTable({
+		await client.query.ownNametagTable({
 			__args: { conferenceId },
 			index: true,
 			fromLetter: true,
@@ -33,7 +33,7 @@
 	const USED_FOR_MS = 60 * 60 * 1000;
 	const userId = $derived(currentUser.sub);
 	const entries = $derived(
-		await client.liveQuery.attendanceEntries({
+		await client.subscribe.attendanceEntries({
 			__args: {
 				where: {
 					conferenceParticipant: {
@@ -68,6 +68,7 @@
 		paymentOpen: m.scanIssuePaymentOpen,
 		termsOpen: m.scanIssueTermsOpen,
 		guardianConsentOpen: m.scanIssueGuardianConsentOpen,
+		mediaConsentOpen: m.scanIssueMediaConsentOpen,
 		// Never raised here: only a scanner session expects survey options
 		surveyOptionMissing: () => m.scanIssueSurveyOptionMissing({ options: '' }),
 		alreadyScanned: m.duplicateScan
@@ -76,7 +77,7 @@
 	// Only an unsettled person has to see participant care first; everyone else just needs a table.
 	// The server checks; a status change reaches the page through the live participant row.
 	const participantRows = $derived(
-		await client.liveQuery.conferenceParticipants({
+		await client.subscribe.conferenceParticipants({
 			__args: {
 				where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } },
 				limit: 1

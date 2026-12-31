@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { downloadCSV } from '#lib/utils/downloadHelpers';
@@ -24,7 +25,7 @@
 
 	// The file names and one button per option; the rows themselves are fetched on click.
 	const survey = $derived(
-		await client.liveQuery.surveyQuestion({
+		await client.subscribe.surveyQuestion({
 			__args: { id: surveyId },
 			id: true,
 			title: true,
@@ -64,38 +65,49 @@
 	const fetchExportData = async (): Promise<ExportData> => {
 		if (exportDataCache) return exportDataCache;
 
-		const [survey, delegationMembers, singleParticipants] = await Promise.all([
-			client.query.surveyQuestion({
-				__args: { id: surveyId },
-				surveyAnswers: { id: true, option: { id: true }, user: exportUser }
-			}),
-			client.query.delegationMembers({
-				__args: {
-					where: {
-						conference: { id: { eq: conferenceId } },
-						delegation: { assignedRoleId: { isNotNull: true } }
-					}
-				},
-				user: exportUser,
-				delegation: {
-					assignedRole: { kind: true, name: true, nation: { alpha3Code: true } }
-				},
-				assignedCommittee: { name: true }
-			}),
-			client.query.singleParticipants({
-				__args: {
-					where: {
-						conference: { id: { eq: conferenceId } },
-						assignedRoleId: { isNotNull: true }
-					}
-				},
-				user: exportUser,
-				assignedRole: { name: true }
-			})
+		const [surveyAnswers, delegationMembers, singleParticipants] = await Promise.all([
+			fetchAllRows((page) =>
+				client.query.surveyAnswers({
+					__args: { where: { questionId: { eq: surveyId } }, orderBy: { id: 'asc' }, ...page },
+					option: { id: true },
+					user: exportUser
+				})
+			),
+			fetchAllRows((page) =>
+				client.query.delegationMembers({
+					__args: {
+						where: {
+							conference: { id: { eq: conferenceId } },
+							delegation: { assignedRoleId: { isNotNull: true } }
+						},
+						orderBy: { id: 'asc' },
+						...page
+					},
+					user: exportUser,
+					delegation: {
+						assignedRole: { kind: true, name: true, nation: { alpha3Code: true } }
+					},
+					assignedCommittee: { name: true }
+				})
+			),
+			fetchAllRows((page) =>
+				client.query.singleParticipants({
+					__args: {
+						where: {
+							conference: { id: { eq: conferenceId } },
+							assignedRoleId: { isNotNull: true }
+						},
+						orderBy: { id: 'asc' },
+						...page
+					},
+					user: exportUser,
+					assignedRole: { name: true }
+				})
+			)
 		]);
 
 		exportDataCache = {
-			surveyAnswers: survey?.surveyAnswers ?? [],
+			surveyAnswers,
 			delegationMembers,
 			singleParticipants,
 			userRoleMap: buildUserRoleMap({

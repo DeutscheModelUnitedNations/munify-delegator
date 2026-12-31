@@ -115,7 +115,7 @@
 	 * markers for the templates. Live, so a save (or another admin's) shows up without bookkeeping.
 	 */
 	const storedFiles = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			imageFile: { url: true },
 			emblemFile: { url: true },

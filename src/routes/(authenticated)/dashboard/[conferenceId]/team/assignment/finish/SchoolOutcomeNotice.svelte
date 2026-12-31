@@ -2,6 +2,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import codenamize from '#lib/helpers/codenamize';
 	import { m } from '#lib/paraglide/messages';
+	import { sightingHref } from '#lib/helpers/sightingLink';
 	import type { PlannedSeats } from '../schoolRules';
 	import { mixedSchoolOutcomes } from './schoolOutcomes';
 
@@ -27,8 +28,21 @@
 		})
 	);
 	const mixed = $derived(mixedSchoolOutcomes({ schools, plan }));
-	const names = (ids: readonly string[]) => ids.map((id) => codenamize(id)).join(', ');
 </script>
+
+{#snippet applications(label: string, ids: readonly string[])}
+	<div>
+		<span class="opacity-70">{label}</span>
+		{#each ids as applicationId, index (applicationId)}
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in sightingHref -->
+			<a
+				class="link link-hover"
+				href={sightingHref({ conferenceId, applicationId })}
+				title={m.assignmentCardSighting()}>{codenamize(applicationId)}</a
+			>{#if index < ids.length - 1}<span class="opacity-70">,</span>{/if}
+		{/each}
+	</div>
+{/snippet}
 
 {#if mixed.length > 0}
 	<div class="alert alert-soft bg-base-200 border-base-300" role="status">
@@ -45,16 +59,14 @@
 						<li>
 							<span class="font-semibold">{outcome.school.name}</span>:
 							{m.schoolOutcomesMixedCount({ seated: outcome.seated, size: outcome.size })}
-							<div class="opacity-70">
-								{m.schoolOutcomesMixedAccepted({
-									applications: names(outcome.acceptedApplicationIds)
-								})}
-							</div>
-							<div class="opacity-70">
-								{m.schoolOutcomesMixedDeclined({
-									applications: names(outcome.declinedApplicationIds)
-								})}
-							</div>
+							{@render applications(
+								m.schoolOutcomesMixedAccepted(),
+								outcome.acceptedApplicationIds
+							)}
+							{@render applications(
+								m.schoolOutcomesMixedDeclined(),
+								outcome.declinedApplicationIds
+							)}
 						</li>
 					{/each}
 				</ul>

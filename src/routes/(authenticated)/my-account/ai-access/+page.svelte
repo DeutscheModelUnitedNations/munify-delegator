@@ -19,7 +19,7 @@
 
 	const [mine, serverUrl] = $derived(
 		await Promise.all([
-			client.liveQuery.myAiAssistantConferences({
+			client.subscribe.myAiAssistantConferences({
 				conferenceId: true,
 				teamRoles: true,
 				canSwitch: true
@@ -31,7 +31,7 @@
 	const conferences = $derived(
 		ids.length === 0
 			? []
-			: await client.liveQuery.conferences({
+			: await client.subscribe.conferences({
 					__args: { where: { id: { in: ids } }, orderBy: { startConference: 'desc' } },
 					title: true,
 					mcpEnabled: true

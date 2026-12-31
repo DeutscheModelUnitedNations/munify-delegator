@@ -1,5 +1,5 @@
 import { db, schema } from '#api/db/db';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { mailTransport } from './mailTransport';
 import { localeOfUser, runWithLocale } from '#api/services/requestLocale';
 import { getLocale, toLocale, type Locale } from '#lib/paraglide/runtime';

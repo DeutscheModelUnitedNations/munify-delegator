@@ -2,9 +2,10 @@ import { resolve } from '$app/paths';
 import { mayOpenTeamRoute, teamRoutes } from '#lib/data/teamRoutes';
 import type { TeamAccess } from '#lib/helpers/teamAccess';
 import {
+	namesParticipant,
 	parseSignedCode,
-	type SignedCodeCheck,
-	type SignedCodeClaims
+	type ParticipantClaims,
+	type SignedCodeCheck
 } from '#lib/signedCode/signedCode';
 
 function mayOpen({ id, access }: { id: string; access: TeamAccess }) {
@@ -19,14 +20,14 @@ function mayOpen({ id, access }: { id: string; access: TeamAccess }) {
  *   scanner (which checks the code again and records nothing without a session) for the rest of
  *   the team;
  * - the application documents: the postal registration, opened on the person.
- * Certificates are public and never come here.
+ * Certificates and invitation letters are public and never come here.
  */
 export function idTarget({
 	claims,
 	code,
 	access
 }: {
-	claims: Exclude<SignedCodeClaims, { kind: 'certificate' }>;
+	claims: ParticipantClaims;
 	code: string;
 	access: TeamAccess;
 }): string | null {
@@ -59,8 +60,8 @@ export type IdLinkOutcome =
 type SignedCodeRefusal = Extract<SignedCodeCheck, { valid: false }>['reason'];
 
 /**
- * What opening the link of `code` does (see `/id/[code]/+page.server.ts`). A certificate goes to its
- * public check. Anything else tells nobody anything, not even whether it is genuine, unless they
+ * What opening the link of `code` does (see `/id/[code]/+page.server.ts`). A certificate or an
+ * invitation letter goes to its public check. Anything else tells nobody anything, not even whether it is genuine, unless they
  * may check it: without a session the visitor signs in first (`next` brings them back), and a
  * signed-in caller whose part in the conference's team does not reach it gets a 403. Only then is
  * the code checked, and the caller sent to the person's page (`idTarget`).
@@ -83,8 +84,11 @@ export async function openIdLink({
 	if (parsed?.claims.kind === 'certificate') {
 		return { redirect: `/validateCertificate/${parsed.code}` };
 	}
+	if (parsed?.claims.kind === 'invitationLetter') {
+		return { redirect: `/validateInvitationLetter/${parsed.code}` };
+	}
 	if (!signedIn) return { redirect: `/login?${new URLSearchParams({ next: path })}` };
-	if (!parsed) return { status: 404, reason: 'notFound' };
+	if (!parsed || !namesParticipant(parsed.claims)) return { status: 404, reason: 'notFound' };
 
 	const { claims } = parsed;
 	const target = idTarget({

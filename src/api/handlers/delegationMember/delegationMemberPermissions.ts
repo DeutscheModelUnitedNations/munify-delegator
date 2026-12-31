@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hasTeamPermission,
@@ -15,9 +15,9 @@ import {
 	type DelegationInConference,
 	type RuleArgs
 } from '#api/services/authHelper/rules';
-import { callerUserId, assertAllowed } from '#api/services/authHelper/utils';
+import { callerUserId, assertAllowed, allowed } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 
@@ -31,7 +31,7 @@ const DELEGATION_MEMBER_ASSIGNMENT = { assignedCommitteeId: false } as const;
 function registerParticipantReads(
 	delegations: (args: RuleArgs) => DelegationInConference[] | undefined
 ) {
-	abilityBuilder.delegationMember.allow('read').when(
+	abilities.delegationMember.allow('read').when(
 		liveRule((args) => {
 			const rows = delegations(args);
 			return maskedUntilRelease({
@@ -40,7 +40,7 @@ function registerParticipantReads(
 			});
 		})
 	);
-	abilityBuilder.delegationMember.allow('read').when(
+	abilities.delegationMember.allow('read').when(
 		liveWhere((args) => {
 			const rows = delegations(args);
 			return rows && { delegationId: idIn(releasedIds({ facts: args.facts, rows })) };
@@ -57,7 +57,7 @@ function ledMemberships({ ctx, facts }: RuleArgs) {
 export function registerDelegationMemberAbilities() {
 	// The linked CHASE mirrors it (`docs/plans/chase-link.md`): only these columns, and people only
 	// once the assignment is released.
-	abilityBuilder.delegationMember.allow('read').when(
+	abilities.delegationMember.allow('read').when(
 		linkedChase({
 			where: { conference: RELEASED_MIRRORED_CONFERENCE },
 			columns: {
@@ -69,7 +69,7 @@ export function registerDelegationMemberAbilities() {
 		})
 	);
 
-	abilityBuilder.delegationMember.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.delegationMember.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Delegates read the members of their own delegation, supervisors those of the delegations they
 	// supervise; `assignedCommitteeId` stays masked until the assignment is released.
@@ -79,12 +79,12 @@ export function registerDelegationMemberAbilities() {
 	// Participant care (project management and participant care) reads, updates and deletes the
 	// delegation members of its conference (through the member's part in it, which holds the
 	// conference).
-	abilityBuilder.delegationMember
+	abilities.delegationMember
 		.allow(['read', 'update', 'delete'])
 		.when(liveWhere((args) => caredForVia(args, 'participant')));
 
 	// The head delegate may remove members of their delegation until it has applied.
-	abilityBuilder.delegationMember.allow('delete').when(
+	abilities.delegationMember.allow('delete').when(
 		liveWhere((args) => {
 			const led = ledMemberships(args)?.filter((membership) => !membership.applied);
 			return led && { delegationId: idIn(led.map((membership) => membership.delegationId)) };
@@ -92,7 +92,7 @@ export function registerDelegationMemberAbilities() {
 	);
 
 	// A delegate may delete their own membership (leave) until the delegation has applied.
-	abilityBuilder.delegationMember.allow('delete').when(
+	abilities.delegationMember.allow('delete').when(
 		liveWhere(({ ctx, facts }) => {
 			if (!callerUserId(ctx)) return undefined;
 			const open = facts.delegationMemberships.filter((membership) => !membership.applied);
@@ -103,7 +103,7 @@ export function registerDelegationMemberAbilities() {
 	// The head delegate may seat the members of their delegation who have no committee yet, once the
 	// assignment is released: the committee checks test against the delegation's role, which would
 	// reveal it before then.
-	abilityBuilder.delegationMember.allow('update').when(
+	abilities.delegationMember.allow('update').when(
 		liveWhere((args) => {
 			const led = ledMemberships(args);
 			if (!led) return undefined;
@@ -197,8 +197,7 @@ export async function assertCanMoveDelegationMemberToCommittee({
 }) {
 	const member = await db.query.delegationMember
 		.findFirst({
-			...(await ctx.abilities.delegationMember.filter('update')).merge({ where: { id } }).query
-				.single,
+			where: await allowed({ ctx, table: 'delegationMember', action: 'update', where: { id } }),
 			with: { delegation: { with: { members: true } } }
 		})
 		.then(assertFindFirstExists);
@@ -239,12 +238,16 @@ export async function assertCanAssignCommittees({
 }) {
 	const memberIds = [...new Set(assignments.map((a) => a.delegationMemberId))];
 	const committeeIds = [...new Set(assignments.flatMap((a) => a.committeeId ?? []))];
-	const updatable = await ctx.abilities.delegationMember.filter('update');
+	const updatable = await allowed({
+		ctx,
+		table: 'delegationMember',
+		action: 'update',
+		where: { id: { in: memberIds }, participant: { conferenceId } }
+	});
 
 	const [members, committees] = await Promise.all([
 		db.query.delegationMember.findMany({
-			...updatable.merge({ where: { id: { in: memberIds }, participant: { conferenceId } } }).query
-				.many,
+			where: updatable,
 			columns: { id: true },
 			with: { delegation: { columns: { assignedRoleId: true } } }
 		}),
@@ -300,9 +303,12 @@ export async function assertCanSwitchDelegationMemberSeats({
 		...new Set([args.memberId, args.otherMemberId ?? [], args.headDelegateMemberIds ?? []].flat())
 	];
 	const members = await db.query.delegationMember.findMany({
-		...(await ctx.abilities.delegationMember.filter('update')).merge({
+		where: await allowed({
+			ctx,
+			table: 'delegationMember',
+			action: 'update',
 			where: { id: { in: memberIds }, participant: { conferenceId } }
-		}).query.many,
+		}),
 		columns: { id: true }
 	});
 	if (members.length !== memberIds.length) {

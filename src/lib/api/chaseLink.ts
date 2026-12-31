@@ -6,7 +6,7 @@ import { client } from '#lib/api/rumbleClient/client';
  * where the link points; the row exists while the link is configured.
  */
 export async function fetchActiveChaseLink() {
-	const links = await client.liveQuery.instanceLinks({
+	const links = await client.subscribe.instanceLinks({
 		remoteUrl: true,
 		lastReconcileAt: true
 	});
@@ -19,5 +19,5 @@ export async function fetchActiveChaseLink() {
  * `fetchActiveChaseLink` picks it), so the read is tracked.
  */
 export function fetchChaseLinks() {
-	return client.liveQuery.instanceLinks({ remoteUrl: true, lastReconcileAt: true });
+	return client.subscribe.instanceLinks({ remoteUrl: true, lastReconcileAt: true });
 }

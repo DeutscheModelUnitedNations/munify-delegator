@@ -1,4 +1,4 @@
-import type { CalendarentrycolorEnum } from '#lib/api/rumbleClient/client';
+import type { CalendarEntryColorEnum } from '#lib/api/rumbleClient/client';
 
 export interface CalendarPlace {
 	id: string;
@@ -26,7 +26,7 @@ export interface CalendarEntry {
 	name: string;
 	description?: string | null;
 	icon?: string | null;
-	color: CalendarentrycolorEnum;
+	color: CalendarEntryColorEnum;
 	place?: CalendarPlace | null;
 	room?: string | null;
 	/** The tracks the entry runs on; none means all of them */

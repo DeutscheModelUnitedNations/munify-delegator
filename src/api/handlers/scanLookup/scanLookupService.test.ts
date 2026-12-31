@@ -38,7 +38,9 @@ vi.mock('#api/db/db', () => ({
 								didAttend: false,
 								paymentStatus: 'DONE',
 								termsAndConditions: 'DONE',
-								guardianConsent: 'DONE'
+								guardianConsent: 'DONE',
+								mediaConsent: 'DONE',
+								mediaConsentStatus: 'ALLOWED_ALL'
 							}
 						: undefined
 			},

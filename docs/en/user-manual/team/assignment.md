@@ -116,11 +116,17 @@ The wishes themselves always count: a seat wished for further down costs much mo
 
 Next to the form, the **Example costs** show what a few typical applications would cost with your values, and **What these settings do** describes the effect in words. Both follow your input right away. **Reset to defaults** only fills in the default values. Nothing is stored until you click **Save**. The weighting takes effect the next time you assign automatically, it does not change what is already in the draft.
 
+## Search across the assignment {#board-search}
+
+In the **Single participants** and **Assignment** tabs, a search field for the whole board sits under the tabs. It finds people and supervisors by name, delegations by codename, and applications by their people's school. While it holds a term, the board shows only what matches: **Without a role** only the matches, on the right only the roles that hold a match. Other groups in those roles fade. In the assignment, the group sizes and seat counts where the search finds nothing fade too. A group in a role counts for the role's seat count. The search stays when you switch between the two tabs, and the cross on the right clears it.
+
+The search field in **Without a role** searches only that area, and also looks in motivation, experience and notes. Both searches apply there together.
+
 ## Single participants {#single-participants}
 
 In the **Single participants** tab you hand out the individual roles, such as the conference press. On the left is the pool of single participants without a role, those marked **Must get a seat** first, then the rated ones from the best down, then the rest. On the right are the individual roles with their seats (**2 / 3 seats**). If the conference has none, it says **This conference has no individual roles.**
 
-Each card shows name, school, rating, previous participations, flag and pin, and the wishes. The wish the person currently holds is marked green. If they hold a role they did not wish for, their wishes are yellow with a warning sign. The arrow opens the application in the sighting. The search above the pool finds names, schools, codenames, texts and notes.
+Each card shows name, school, rating, previous participations, flag and pin, and the wishes. The wish the person currently holds is marked green. If they hold a role they did not wish for, their wishes are yellow with a warning sign. When you hover over a role, every card that wished for it stands out, in the pool as in the other roles, and the wish itself is highlighted. The arrow opens the application in the sighting. The search above the pool finds names, schools, codenames, texts and notes.
 
 - Drag a person onto a role to give it to them, or back into the pool to take it away. People who did not apply for that role are listed first in it. An individual role also takes more people than it has seats, and the finish tab then warns.
 - Drag a person onto **Turn into a delegation** to make them a delegation of their own. In the [Assignment](#delegations) tab they then show up as a group of one and can get a nation or a non-state actor. **Revert** in that box undoes it, together with any role planned there.
@@ -144,17 +150,19 @@ The pool is ordered like this: first the applications marked **Must get a seat**
 
 ### The cards
 
-Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes. Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
+Each card shows the size, the people (head delegate first), their schools, the rating, previous participations and the wishes in the order of the application, numbered (1. is the first wish). Badges mark a **Part of a split** and a **Single as delegation**, icons the pin, the flag and a note that shows when you hover over it. The wish matching the role the group is on is marked green. If it is on a role it did not wish for, its wishes are yellow with a warning sign, and it is listed first in its role. When you hover over a role (say Algeria), every card on the screen that wished for it stands out, in the pool as in the other roles, and the wish itself is highlighted. The border shows where it stands: red disqualified, yellow flagged, dashed a planned change. The arrow opens the application in the sighting.
 
 ### Assigning by hand
 
-Drag a group onto a role to give it that role, or back into the pool to take it away. While you drag, the roles with enough free seats are highlighted. A full role does not take the group, and the board says **This role does not have enough free seats.** A group that already holds a role is moved the same way, into the pool or onto another role. Applying then takes its old role away.
+Drag a group onto a role to give it that role, or back into the pool to take it away. While you drag, the roles with enough free seats are highlighted. A group that already holds a role is moved the same way, into the pool or onto another role. Applying then takes its old role away.
+
+Drop a group that holds a role onto a full role and the two swap: the group takes the full role, and that role's groups take its old one. This lets you rearrange roles without going through the pool. While you drag, such roles have a dashed border and a **Swap** badge. A swap only happens when both roles then have enough seats. Otherwise, and for groups from the pool, a full role does not take the group, and the board says **This role does not have enough free seats.**
 
 When several groups are on the same role, applying merges them into one delegation: into the delegation already holding the role, else into the largest one going there whole, else into a new one.
 
 ### Splitting delegations
 
-If a delegation does not fit the free roles, split it with the button **Split the delegation across several roles** on its card. This works for whole delegations of at least two people. The dialog **Split …** starts with the first member on their own and the rest together. Drag each member into the part it should end up in, add parts with **Add part**, remove one with **Remove part**, or divide into equal parts with the round buttons at the bottom. You need at least two parts with members, then confirm with **Split**.
+If a delegation does not fit the free roles, split it with the button **Split the delegation across several roles** on its card. This works for whole delegations of at least two people. The dialog **Split …** starts with the first member on their own and the rest together. Drag each member into the part it should end up in, add parts with **Add part** (or drag a member straight onto **Add part** to give it a new part), remove one with **Remove part**, or divide into equal parts with the round buttons at the bottom. You need at least two parts with members, then confirm with **Split**.
 
 Each part then shows up as a group of its own size, without a role, and is assigned on its own. A role planned for the whole delegation is dropped, and splitting again replaces the earlier split. Applying dissolves the original delegation, and every part becomes a delegation of its own, a part without a role too. A part that shares its role with another group is merged with that group instead. **Undo the split and merge the delegation back together** on a part drops the split together with the roles planned for its parts.
 

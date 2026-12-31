@@ -9,12 +9,12 @@ import type { CallerFacts } from '#api/services/authHelper/callerFacts';
  * participant care hid, and the rule for those must mask the text and who hid it why.
  */
 
-type Rule = (ctx: Context) => unknown;
+type Rule = (args: { context: Context }) => unknown;
 const rules = new Map<string, Rule[]>();
 
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/rumble', () => ({
-	abilityBuilder: new Proxy(
+	abilities: new Proxy(
 		{},
 		{
 			get: (_target, table: string) => ({
@@ -40,7 +40,6 @@ function contextFor(facts: CallerFacts): Context {
 	const user = { sub: 'u', email: 'u@example.org', OIDCRoleNames: [], hasRole: () => false };
 	const cache = createCallerFactsCache();
 	cache.loading = Promise.resolve(facts);
-	cache.current = facts;
 	const ctx: Pick<Context, 'hasRole' | 'oidc' | 'mcp' | 'callerFactsCache' | 'mustBeLoggedIn'> = {
 		mcp: undefined,
 		hasRole: () => false,
@@ -71,7 +70,9 @@ function isGrant(value: unknown): value is Grant {
 
 async function grantsFor(facts: CallerFacts) {
 	const ctx = contextFor(facts);
-	const granted = await Promise.all((rules.get('chatMessage') ?? []).map((rule) => rule(ctx)));
+	const granted = await Promise.all(
+		(rules.get('chatMessage') ?? []).map((rule) => rule({ context: ctx }))
+	);
 	return granted.filter(isGrant);
 }
 

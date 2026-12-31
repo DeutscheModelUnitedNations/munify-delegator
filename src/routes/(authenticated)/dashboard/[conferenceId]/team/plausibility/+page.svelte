@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
+	import { fetchAllLive } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { openUserCard } from '#lib/components/userCard/userCardState.svelte.js';
 	import formatNames from '#lib/helpers/formatNames';
@@ -14,27 +15,49 @@
 	let { params }: PageProps = $props();
 	const conferenceId = untrack(() => params.conferenceId);
 
-	const userSummary = { id: true, givenName: true, familyName: true } as const;
+	/** Asked for in parts: a list answers at most 1000 rows. */
+	async function fetchNames(ids: readonly string[]) {
+		const parts = Array.from({ length: Math.ceil(ids.length / 500) }, (_, part) =>
+			ids.slice(part * 500, (part + 1) * 500)
+		);
+		const users = await Promise.all(
+			parts.map((part) =>
+				client.query.users({
+					__args: { where: { id: { in: part } } },
+					givenName: true,
+					familyName: true
+				})
+			)
+		);
+		return new Map(
+			users.flatMap((rows) =>
+				rows.map(({ id, givenName, familyName }) => [id, formatNames({ givenName, familyName })])
+			)
+		);
+	}
+	const openPairs = { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' as const } };
 	const accountName = { givenName: true, familyName: true } as const;
 
-	const [plausibility, duplicates, limits] = $derived(
+	const [plausibility, readOpenPairs, limits] = $derived(
 		await Promise.all([
-			client.liveQuery.conferencePlausibility({
+			client.query.conferencePlausibility({
 				__args: { conferenceId },
-				dataMissing: userSummary,
-				shouldBeSupervisor: userSummary,
-				shouldNotBeSupervisor: userSummary,
-				tooOldUsers: userSummary,
-				tooYoungUsers: userSummary
+				dataMissing: true,
+				shouldBeSupervisor: true,
+				shouldNotBeSupervisor: true,
+				tooOldUsers: true,
+				tooYoungUsers: true
 			}),
-			client.liveQuery.possibleDuplicates({
-				__args: { where: duplicatesOfConference(conferenceId) },
-				id: true,
-				status: true,
-				user: accountName,
-				candidate: accountName
+			fetchAllLive({
+				count: () => client.query.possibleDuplicatesCount({ __args: { where: openPairs } }),
+				page: (page) =>
+					client.subscribe.possibleDuplicates({
+						__args: { where: openPairs, orderBy: { id: 'asc' }, ...page },
+						user: accountName,
+						candidate: accountName
+					})
 			}),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				participantMinAge: true,
 				participantMaxAge: true,
@@ -50,14 +73,19 @@
 	const limitsText = $derived(ageLimitsText(ageLimits));
 	const bands = $derived(ageBands(ageLimits));
 
-	const people = (users: { id: string; givenName: string | null; familyName: string | null }[]) =>
-		users.map((user) => ({
-			id: user.id,
-			label: formatNames({
-				givenName: user.givenName ?? undefined,
-				familyName: user.familyName ?? undefined
-			})
-		}));
+	/** Everybody the checks found, by id. */
+	const foundIds = $derived([
+		...new Set([
+			...plausibility.dataMissing,
+			...plausibility.shouldBeSupervisor,
+			...plausibility.shouldNotBeSupervisor,
+			...plausibility.tooOldUsers,
+			...plausibility.tooYoungUsers
+		])
+	]);
+	const names = $derived(await fetchNames(foundIds));
+
+	const people = (ids: readonly string[]) => ids.map((id) => ({ id, label: names.get(id) ?? '' }));
 
 	/**
 	 * Each check with the rule the API applied (`conferencePlausibility`) and who it found; an age
@@ -98,12 +126,10 @@
 	);
 
 	const duplicateEntries = $derived(
-		duplicates
-			.filter((pair) => pair.status === 'OPEN')
-			.map((pair) => ({
-				id: pair.id,
-				label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
-			}))
+		readOpenPairs().map((pair) => ({
+			id: pair.id,
+			label: `${formatNames({ givenName: pair.user.givenName, familyName: pair.user.familyName })} ↔ ${formatNames({ givenName: pair.candidate.givenName, familyName: pair.candidate.familyName })}`
+		}))
 	);
 
 	/** A pair is decided further down, so its entry leads to the pair. */

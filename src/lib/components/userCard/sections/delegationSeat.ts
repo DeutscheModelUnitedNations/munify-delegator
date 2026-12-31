@@ -2,7 +2,7 @@ import { client } from '#lib/api/rumbleClient/client';
 
 /** A delegation's role and who is in it, each with their committee. */
 export function fetchDelegationSeat(delegationId: string) {
-	return client.liveQuery.delegation({
+	return client.subscribe.delegation({
 		__args: { id: delegationId },
 		id: true,
 		applied: true,

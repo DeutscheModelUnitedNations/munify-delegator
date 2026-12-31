@@ -5,6 +5,7 @@ import {
 	E2E_ATTENDANCE_CARE_ID,
 	E2E_ATTENDANCE_CONFERENCE_ID
 } from '../seed/attendance';
+import { codeOf } from '../support/errors';
 
 // The entrance check is the server's: the scanner shows what the lookup finds open, and a recorded
 // scan stores the verdict the server reaches, never one the scanner sends. Ada's payment and terms
@@ -12,7 +13,7 @@ import {
 
 type GraphQLResult = {
 	data?: Record<string, Record<string, unknown> | null> | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql(page: Page, query: string, variables: Record<string, unknown> = {}) {
@@ -29,7 +30,7 @@ async function startSession(page: Page, mode: 'CHECK' | 'RECORD' | 'BADGE') {
 	const id = crypto.randomUUID();
 	const result = await gql(
 		page,
-		`mutation ($id: ID!, $c: ID!, $o: String!, $mode: AttendancesessionmodeEnum!) {
+		`mutation ($id: ID!, $c: ID!, $o: String!, $mode: AttendanceSessionModeEnum!) {
 			startAttendanceSession(id: $id, conferenceId: $c, occasion: $o, mode: $mode) { id }
 		}`,
 		{ id, c: conferenceId, o: `Check ${id.slice(0, 8)}`, mode }
@@ -92,7 +93,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 
 	const first = await lookup(page, sessionId);
 	expect(first.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen'],
+		issues: ['paymentOpen', 'termsOpen', 'mediaConsentOpen'],
 		checkPassed: false,
 		mayRecordAnyway: true
 	});
@@ -103,7 +104,7 @@ test('a checking session stores the verdict the server reaches', async ({ page }
 	// Scanned again, the earlier scan is open too, and that one cannot be overridden
 	const again = await lookup(page, sessionId);
 	expect(again.data?.scanLookup).toMatchObject({
-		issues: ['paymentOpen', 'termsOpen', 'alreadyScanned'],
+		issues: ['paymentOpen', 'termsOpen', 'mediaConsentOpen', 'alreadyScanned'],
 		checkPassed: false,
 		mayRecordAnyway: false
 	});
@@ -150,13 +151,13 @@ test('a badge session takes no scan without a card, and no other session takes o
 }) => {
 	const badge = await startSession(page, 'BADGE');
 	const without = await record(page, badge);
-	expect(without.errors?.[0]?.extensions?.code, JSON.stringify(without)).toBe('INVALID_INPUT');
+	expect(codeOf(without), JSON.stringify(without)).toBe('INVALID_INPUT');
 	const blank = await recordCard(page, badge, '  ');
-	expect(blank.errors?.[0]?.extensions?.code, JSON.stringify(blank)).toBe('INVALID_INPUT');
+	expect(codeOf(blank), JSON.stringify(blank)).toBe('INVALID_INPUT');
 
 	for (const mode of ['CHECK', 'RECORD'] as const) {
 		const result = await recordCard(page, await startSession(page, mode), 'CARD');
-		expect(result.errors?.[0]?.extensions?.code, JSON.stringify(result)).toBe('INVALID_INPUT');
+		expect(codeOf(result), JSON.stringify(result)).toBe('INVALID_INPUT');
 	}
 });
 
@@ -172,7 +173,7 @@ test('an ended badge session hands out no more cards', async ({ page }) => {
 	expect(ended.errors, JSON.stringify(ended)).toBeUndefined();
 
 	const late = await recordCard(page, sessionId, `${card}-2`);
-	expect(late.errors?.[0]?.extensions?.code, JSON.stringify(late)).toBe('CONFLICT');
+	expect(codeOf(late), JSON.stringify(late)).toBe('CONFLICT');
 	expect(await adasCard(page, sessionId)).toBeNull();
 	// the card from before stays hers
 	expect(await adasCard(page, await startSession(page, 'BADGE'))).toBe(card);

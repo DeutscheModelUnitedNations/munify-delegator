@@ -10,12 +10,13 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	const conferenceId = $derived(params.conferenceId);
 	const paperId = $derived(params.paperId);
 
 	// The read ability decides: everybody with a seat in the conference gets it once it is submitted
 	// and the assignment is released, without its status or author.
 	const paperData = $derived(
-		await client.liveQuery.paper({
+		await client.subscribe.paper({
 			__args: { id: paperId },
 			id: true,
 			type: true,
@@ -63,7 +64,7 @@
 	<!-- Back Button -->
 	<div data-tour="paperhub.read.back">
 		<a
-			href={resolve(`dashboard/${params.conferenceId}/paperhub?view=global`)}
+			href={resolve(`dashboard/${conferenceId}/paperhub?view=global`)}
 			class="btn btn-ghost btn-sm"
 		>
 			<i aria-hidden="true" class="ph-duotone ph-arrow-left"></i>

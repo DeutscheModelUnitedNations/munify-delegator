@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
+	import { fetchAllLive } from '#lib/api/allRows';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
 	import { canManageParticipants } from '#lib/helpers/teamAccess';
 	import { m } from '#lib/paraglide/messages';
@@ -25,26 +26,32 @@
 	const clock = createMinuteClock();
 	const caresForParticipants = $derived(canManageParticipants(access));
 
-	const [chats, reports] = $derived(
+	const where = $derived({
+		conferenceId: { eq: conferenceId },
+		lastMessageAt: { isNotNull: true }
+	});
+	const [readChats, reports] = $derived(
 		await Promise.all([
-			client.liveQuery.chats({
-				__args: {
-					where: { conferenceId: { eq: conferenceId }, lastMessageAt: { isNotNull: true } }
-				},
-				kind: true,
-				inbox: true,
-				side: true,
-				unreadCount: true,
-				lastMessageAt: true,
-				lastParticipantMessageAt: true,
-				trustedPersonName: true,
-				committee: { abbreviation: true },
-				role: { name: true }
+			fetchAllLive({
+				count: () => client.query.chatsCount({ __args: { where } }),
+				page: (page) =>
+					client.subscribe.chats({
+						__args: { where, orderBy: { id: 'asc' }, ...page },
+						kind: true,
+						inbox: true,
+						side: true,
+						unreadCount: true,
+						lastMessageAt: true,
+						lastParticipantMessageAt: true,
+						trustedPersonName: true,
+						committee: { abbreviation: true },
+						role: { name: true }
+					})
 			}),
 			caresForParticipants
-				? client.liveQuery.chatReports({
+				? client.subscribe.chatReports({
 						__args: {
-							where: { conferenceId: { eq: conferenceId }, status: 'OPEN' },
+							where: { conferenceId: { eq: conferenceId }, status: { eq: 'OPEN' } },
 							orderBy: { createdAt: 'asc' }
 						},
 						createdAt: true
@@ -53,6 +60,7 @@
 		])
 	);
 
+	const chats = $derived(readChats());
 	const inboxes = $derived(unreadByInbox({ chats, ownChats: m.teamWidgetMessagesOwnChats() }));
 	const oldest = $derived(oldestWaiting(chats));
 	const oldestReport = $derived(reports[0]?.createdAt);

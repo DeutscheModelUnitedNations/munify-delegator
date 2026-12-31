@@ -9,7 +9,7 @@ vi.mock('$app/env/private', () => ({
 import type { Context } from '#api/context';
 
 vi.mock('#api/db/db', () => ({ db: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
 const { assertCanCompletePostalGuide, assertCanUpdateNewsletterPreferences, impersonationHandle } =
 	await import('./userPermissions');

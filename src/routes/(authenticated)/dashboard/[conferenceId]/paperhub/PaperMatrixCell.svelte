@@ -3,17 +3,17 @@
 	import type { ResolvedPathname } from '$app/types';
 	import { getPaperTypeIcon } from '#lib/utils/enumIcons';
 	import { translatePaperType } from '#lib/utils/enumTranslations';
-	import type { PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperTypeEnum } from '#lib/api/rumbleClient/client';
 
 	interface Props {
-		papers: { id: string; type: PapertypeEnum; firstSubmittedAt: Date | null }[];
+		papers: { id: string; type: PaperTypeEnum; firstSubmittedAt: Date | null }[];
 		/** Where a paper leads; already passed through `resolve()`. */
 		paperHref: (paperId: string) => ResolvedPathname;
 	}
 
 	let { papers, paperHref }: Props = $props();
 
-	const TYPE_COLORS: Record<PapertypeEnum, string> = {
+	const TYPE_COLORS: Record<PaperTypeEnum, string> = {
 		POSITION_PAPER: 'text-primary',
 		WORKING_PAPER: 'text-secondary',
 		INTRODUCTION_PAPER: 'text-accent'

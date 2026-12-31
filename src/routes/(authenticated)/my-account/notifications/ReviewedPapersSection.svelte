@@ -13,14 +13,14 @@
 
 	const [setting, storedWebhooks] = $derived(
 		await Promise.all([
-			client.liveQuery.myReviewedPaperSetting({
+			client.subscribe.myReviewedPaperSetting({
 				email: true,
 				slack: true,
 				digest: true,
 				webhookId: true,
 				applies: true
 			}),
-			client.liveQuery.myNotificationWebhooks({ name: true, disabledAt: true })
+			client.subscribe.myNotificationWebhooks({ name: true, disabledAt: true })
 		])
 	);
 

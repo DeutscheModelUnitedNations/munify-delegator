@@ -6,7 +6,7 @@
 
 	/** How the link fares. The link itself is configuration (`LINK_REMOTE_URL` and the rest). */
 	const links = $derived(
-		await client.liveQuery.instanceLinks({
+		await client.subscribe.instanceLinks({
 			remoteUrl: true,
 			lastEventAt: true,
 			lastReconcileAt: true,

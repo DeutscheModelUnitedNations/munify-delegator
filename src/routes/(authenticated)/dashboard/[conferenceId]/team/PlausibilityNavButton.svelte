@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { client } from '#lib/api/rumbleClient/client';
+	import { liveCount } from '#lib/api/liveCount';
 	import NavMenuButton from '#lib/components/navMenu/NavMenuButton.svelte';
 	import { m } from '#lib/paraglide/messages';
 	import { duplicatesOfConference } from './plausibility/possibleDuplicatesWhere';
@@ -7,7 +8,7 @@
 	/**
 	 * The plausibility entry of the management menu, pinging while detected duplicate pairs wait
 	 * for a decision. Live: a scan or a decision updates it. Readers who may not see the pairs
-	 * (everyone but the care team) get an empty list, so for them it is a plain entry.
+	 * (everyone but the care team) count none, so for them it is a plain entry.
 	 */
 	interface Props {
 		conferenceId: string;
@@ -17,12 +18,13 @@
 	let { conferenceId, active }: Props = $props();
 
 	const open = $derived(
-		await client.liveQuery.possibleDuplicates({
-			__args: { where: { ...duplicatesOfConference(conferenceId), status: 'OPEN' } },
-			id: true
-		})
+		await liveCount(
+			client.subscribe.possibleDuplicatesCount({
+				__args: { where: { ...duplicatesOfConference(conferenceId), status: { eq: 'OPEN' } } }
+			})
+		)
 	);
-	const count = $derived(open.length);
+	const count = $derived(open.current);
 </script>
 
 <NavMenuButton

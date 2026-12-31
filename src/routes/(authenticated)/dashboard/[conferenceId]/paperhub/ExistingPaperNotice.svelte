@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { client, type PapertypeEnum } from '#lib/api/rumbleClient/client';
+	import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import { existingPaperWhere } from './existingPaper';
 	import { m } from '#lib/paraglide/messages';
 	import { translatePaperType } from '#lib/utils/enumTranslations';
@@ -16,7 +16,7 @@
 		/** The author: the caller. */
 		userId: string;
 		delegationId: string;
-		type: PapertypeEnum;
+		type: PaperTypeEnum;
 		/** The chosen agenda item; empty while none is picked. Ignored for introduction papers. */
 		agendaItemId?: string | null;
 	}
@@ -28,7 +28,7 @@
 	const papers = $derived(
 		where === undefined
 			? []
-			: await client.liveQuery.papers({
+			: await client.subscribe.papers({
 					__args: { where, orderBy: { updatedAt: 'desc' }, limit: 1 },
 					agendaItem: { title: true, committee: { abbreviation: true } }
 				})

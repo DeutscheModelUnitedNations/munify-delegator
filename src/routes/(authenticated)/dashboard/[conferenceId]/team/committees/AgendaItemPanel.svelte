@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { liveCount } from '#lib/api/liveCount';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { genericPromiseToastMessages } from '#lib/utils/toast';
@@ -53,6 +54,12 @@
 	const changes = $derived(agendaItemChanges({ stored: base, draft }));
 	const changed = $derived(Object.values(changes).some((value) => value !== undefined));
 	const valid = $derived(!!draft.title.trim());
+	const itemId = $derived(item.id);
+	const papers = $derived(
+		await liveCount(
+			client.subscribe.papersCount({ __args: { where: { agendaItemId: { eq: itemId } } } })
+		)
+	);
 	const points = $derived(item.discussionPoints.length);
 
 	async function save() {
@@ -94,11 +101,11 @@
 		</span>
 		<span
 			class="flex items-center gap-1 text-sm opacity-70"
-			title={item.papers.length === 1 ? m.paper() : m.papers()}
+			title={papers.current === 1 ? m.paper() : m.papers()}
 		>
 			<i aria-hidden="true" class="ph-duotone ph-file-text"></i>
 			<span class="sr-only">{m.papers()}:</span>
-			{item.papers.length}
+			{papers.current}
 		</span>
 		{#if changed}
 			<span class="badge badge-sm badge-info badge-soft">{m.unsavedChanges()}</span>

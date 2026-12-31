@@ -3,6 +3,7 @@ import pg from 'pg';
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { reviewedPapersFixture as fixture } from '../seed/reviewedPapers';
+import { codeOf } from '../support/errors';
 
 // Hearing of changes on papers one reviewed (`reviewedPaperNotices.ts`,
 // `#api/handlers/reviewedPaperSetting/`): one choice per person, on by default with mail and
@@ -40,7 +41,7 @@ test.beforeAll(async () => {
 
 type GraphQLResult<T = Record<string, unknown>> = {
 	data?: T | null;
-	errors?: { message: string; extensions?: { code?: string } }[];
+	errors?: { message: string; extensions?: object }[];
 };
 
 async function gql<T = Record<string, unknown>>(
@@ -54,8 +55,6 @@ async function gql<T = Record<string, unknown>>(
 	});
 	return (await res.json()) as GraphQLResult<T>;
 }
-
-const codeOf = (result: GraphQLResult) => result.errors?.[0]?.extensions?.code;
 
 async function signedIn(browser: Browser, id: string) {
 	const page = await (await browser.newContext()).newPage();
@@ -162,7 +161,8 @@ async function sendReviewInPaperHub(page: Page, paperId: string) {
 		.getByRole('button', { name: /bewertung abgeben|submit review/i })
 		.click();
 	await expect(page.getByTestId('review-sent-notice')).toBeVisible({ timeout: 15_000 });
-	const popup = page.getByRole('dialog');
+	// the confirmation may still fade out (inert) while it opens
+	const popup = page.locator('[role="dialog"]:not([inert])');
 	if (await popup.isVisible()) {
 		await page.keyboard.press('Escape');
 		await expect(popup).toBeHidden();

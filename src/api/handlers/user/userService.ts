@@ -23,6 +23,7 @@ import {
 	type SQL
 } from 'drizzle-orm';
 import { userUpdateSchema } from '#lib/schemata/userForm';
+import { dateArg } from '#api/services/argSchemas';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { z } from 'zod';
@@ -287,8 +288,8 @@ export const profileArgsSchema = z
 		id: z.string(),
 		givenName: keep(z.string()),
 		familyName: keep(z.string()),
-		birthday: keep(z.date()),
-		phone: z.object({ number: z.string() }).nullish(),
+		birthday: keep(dateArg),
+		phone: keep(z.string()),
 		/** Always whole: the country decides which of the other parts it needs. */
 		address: z
 			.object({
@@ -308,7 +309,7 @@ export const profileArgsSchema = z
 		wantsJoinTeamInformation: keep(z.boolean())
 	})
 	.transform(({ id, phone, address, ...fields }, ctx) => {
-		const changes = { ...fields, phone: phone?.number, ...addressColumns({ address, ctx }) };
+		const changes = { ...fields, phone, ...addressColumns({ address, ctx }) };
 		judgeByProfileRules({ changes, ctx });
 		return { id, changes };
 	});

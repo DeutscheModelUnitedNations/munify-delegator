@@ -1,12 +1,6 @@
 import { Client, fetchExchange, subscriptionExchange, type CombinedError } from '@urql/core';
 import { createClient as createWSClient } from 'graphql-ws';
-import {
-	makeLiveQuery,
-	makeMutation,
-	makeQuery,
-	makeSubscription,
-	nativeDateExchange
-} from '@m1212e/rumble/client';
+import { makeMutation, makeQuery, makeSubscription, rumbleExchange } from '@m1212e/rumble/client';
 import { schema } from './chaseClient/schema';
 import type { Mutation, Query, Subscription } from './chaseClient/client';
 import { LINK_TOKEN_HEADER } from './linkAuth';
@@ -38,13 +32,6 @@ const TimedWebSocket = Object.assign(
 	}
 );
 
-/** The subscriptions CHASE's schema offers, which a live query subscribes to by name. */
-const availableSubscriptions = new Set(
-	schema.__schema.types
-		.filter((type) => type.name === schema.__schema.subscriptionType?.name)
-		.flatMap((type) => ('fields' in type ? (type.fields ?? []).map((field) => field.name) : []))
-);
-
 /**
  * A typed client of a CHASE instance (`docs/plans/chase-link.md`), generated from its schema
  * (`bun run link:client`). Calls carry a fresh link token when given a source of them
@@ -63,7 +50,7 @@ export function createChaseClient({
 	token?: () => Promise<string>;
 	/** Every (re)connect of the WebSocket, when updates may have been missed. */
 	onConnected?: () => void;
-	/** An update a live query skipped, keeping its last rows. */
+	/** An update a subscription skipped, keeping its last rows. */
 	onError?: (error: CombinedError) => void;
 }) {
 	const linkHeaders = async (): Promise<Record<string, string>> =>
@@ -96,7 +83,9 @@ export function createChaseClient({
 		requestPolicy: 'network-only',
 		fetch: linkFetch,
 		exchanges: [
-			nativeDateExchange,
+			// asks for the current rows itself when the other side's subscription brings none to begin
+			// with, as CHASE's rumble 0.x does
+			rumbleExchange,
 			fetchExchange,
 			subscriptionExchange({
 				forwardSubscription: (request) => ({
@@ -111,10 +100,9 @@ export function createChaseClient({
 	// every selection carries the id, in the result types too
 	const options = { urqlClient, schema, autoIncludeIdField: 'id' };
 	return {
-		liveQuery: makeLiveQuery<Query, false, 'id'>({ ...options, availableSubscriptions, onError }),
 		query: makeQuery<Query, false, 'id'>(options),
 		mutate: makeMutation<Mutation, 'id'>(options),
-		subscribe: makeSubscription<Subscription, 'id'>(options),
+		subscribe: makeSubscription<Subscription, false, 'id'>({ ...options, onError }),
 		dispose: () => void ws.dispose()
 	};
 }

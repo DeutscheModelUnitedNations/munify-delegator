@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
+	import { groupPapersByCommittee } from '#lib/helpers/papersByCommittee';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Bar3DChart from '#lib/components/charts/echarts/Bar3DChart.svelte';
 	import ChartDataTable from '#lib/components/charts/ChartDataTable.svelte';
@@ -15,23 +16,19 @@
 	// share of a committee's column, and how it was worked off going back in time.
 	let { conferenceId }: { conferenceId: string } = $props();
 
-	const grouped = $derived(
-		await client.query.findPapersGroupedByCommittee({
+	const papers = $derived(
+		await client.query.findAgendaItemPapers({
 			__args: { conferenceId },
-			committee: { abbreviation: true },
-			agendaItems: {
-				papers: {
-					versions: {
-						createdAt: true,
-						status: true,
-						reviews: { createdAt: true, statusBefore: true, statusAfter: true }
-					}
-				}
+			agendaItem: { id: true, committee: { id: true, abbreviation: true } },
+			versions: {
+				createdAt: true,
+				status: true,
+				reviews: { createdAt: true, statusBefore: true, statusAfter: true }
 			}
 		})
 	);
 	const committees = $derived(
-		grouped.map((group) => ({
+		groupPapersByCommittee(papers).map((group) => ({
 			abbreviation: group.committee.abbreviation,
 			papers: group.agendaItems.flatMap((agendaItem) => agendaItem.papers)
 		}))

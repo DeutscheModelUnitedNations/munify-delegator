@@ -23,14 +23,14 @@
 
 	const [resolutions, committees, chaseLink] = $derived(
 		await Promise.all([
-			client.liveQuery.resolutions({
+			client.subscribe.resolutions({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'asc' }
 				},
 				id: true
 			}),
-			client.liveQuery.committees({
+			client.subscribe.committees({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				id: true,
 				name: true,

@@ -8,7 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import DashboardWidget from '#lib/components/dashboard/DashboardWidget.svelte';
-	import { asCount } from '#lib/api/queryHelpers';
+	import { liveCount } from '#lib/api/liveCount';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import type { WidgetSize } from '../teamWidgets';
@@ -17,9 +17,11 @@
 	let { conferenceId, size }: { conferenceId: string; size: WidgetSize } = $props();
 
 	const papersWith = (status: 'SUBMITTED' | 'REVISED') =>
-		client.liveQuery.papersCount({
-			__args: { where: { conference: { id: { eq: conferenceId } }, status } }
-		});
+		liveCount(
+			client.subscribe.papersCount({
+				__args: { where: { conference: { id: { eq: conferenceId } }, status: { eq: status } } }
+			})
+		);
 
 	const [stats, submitted, revised, mine, helpNeeded] = $derived(
 		await Promise.all([
@@ -39,12 +41,12 @@
 			}),
 			papersWith('SUBMITTED'),
 			papersWith('REVISED'),
-			client.liveQuery.myReviewStats({ __args: { conferenceId }, totalReviews: true }),
-			client.liveQuery.committeeAgendaItems({
+			client.query.myReviewStats({ __args: { conferenceId }, totalReviews: true }),
+			client.subscribe.committeeAgendaItems({
 				__args: {
 					where: {
 						committee: { conferenceId: { eq: conferenceId } },
-						reviewHelpStatus: 'HELP_NEEDED'
+						reviewHelpStatus: { eq: 'HELP_NEEDED' }
 					}
 				},
 				title: true,
@@ -54,7 +56,7 @@
 	);
 
 	const byStatus = $derived(stats.paperStats.byStatus);
-	const waiting = $derived(asCount(submitted) + asCount(revised));
+	const waiting = $derived(submitted.current + revised.current);
 	const number = (n: number) => n.toLocaleString(getLocale());
 
 	/** The segments of the status bar, in the order a paper goes through them */

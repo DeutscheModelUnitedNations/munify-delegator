@@ -12,11 +12,15 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+	// A string, not `params.conferenceId` in the queries: every navigation, one that only changes the
+	// query included, brings a fresh `params`, and live queries created anew then can loop Svelte
+	// forever (sveltejs/svelte#19265), which froze the tab.
+	const conferenceId = $derived(params.conferenceId);
 
 	const currentUser = $derived(await getCurrentUser());
 
 	const assignment = $derived(
-		await fetchCommitteeAssignment({ conferenceId: params.conferenceId, userId: currentUser.sub })
+		await fetchCommitteeAssignment({ conferenceId, userId: currentUser.sub })
 	);
 	const delegationMember = $derived(assignment.delegationMember);
 	let members = $derived(delegationMember?.delegation.members);
@@ -92,7 +96,7 @@
 		saving = true;
 		try {
 			const promise = client.mutate.assignCommitteesToDelegationMembers({
-				__args: { conferenceId: params.conferenceId, assignments },
+				__args: { conferenceId, assignments },
 				id: true,
 				assignedCommittee: { id: true }
 			});
@@ -197,7 +201,7 @@
 
 <div class="flex w-full flex-col gap-6">
 	<div class="flex flex-col gap-2">
-		<BackToDashboard conferenceId={params.conferenceId} />
+		<BackToDashboard {conferenceId} />
 		<div class="flex flex-col">
 			<h1 class="text-2xl font-bold">{m.committeeAssignment()}</h1>
 			<p class="text-sm text-base-content/70">{m.committeeAssignmentDescription()}</p>

@@ -2,7 +2,8 @@
 	import PrioritizedMark from '../PrioritizedMark.svelte';
 	import BusyOverlay from '../BusyOverlay.svelte';
 	import DragGrip from '../DragGrip.svelte';
-	import { cardBorder, type BoardReviewRow } from '../boardState';
+	import { cardBorder, wishesSpotlitRole, type BoardReviewRow } from '../boardState';
+	import { SPOTLIT_CARD, SPOTLIT_WISH } from '../spotlight.svelte';
 	import StarRating from '#lib/components/StarRating.svelte';
 	import formatNames from '#lib/helpers/formatNames';
 	import { m } from '#lib/paraglide/messages';
@@ -26,6 +27,8 @@
 		fluid?: boolean;
 		/** A change to the card is on its way: it shows a spinner and cannot be dragged. */
 		busy?: boolean;
+		/** The role under the pointer: the card stands out if it wishes for it. */
+		spotlightRoleId?: string;
 	}
 
 	let {
@@ -38,7 +41,8 @@
 		onDragChange,
 		conferenceId,
 		fluid = false,
-		busy = false
+		busy = false,
+		spotlightRoleId
 	}: Props = $props();
 
 	const sightingLink = $derived(sightingHref({ conferenceId, applicationId: singleParticipantId }));
@@ -55,8 +59,12 @@
 	);
 	/** Holds a role, but none of the wishes is it. */
 	const unwished = $derived(roleId != null && !wishes.some((wish) => wish.matches));
+	const spotlit = $derived(
+		wishesSpotlitRole({ wishRoleIds: wishes.map((wish) => wish.id), spotlightRoleId })
+	);
 	const wishTone = $derived(
 		wishes.map((wish) => {
+			if (wish.id === spotlightRoleId) return SPOTLIT_WISH;
 			if (wish.matches) return 'text-success font-semibold';
 			return unwished ? 'text-warning' : 'text-base-content/60';
 		})
@@ -69,7 +77,7 @@
 	ondragstart={() => onDragChange(true)}
 	ondragend={() => onDragChange(false)}
 	aria-busy={busy}
-	class="bg-base-100 relative flex {fluid
+	class="relative flex {spotlit ? SPOTLIT_CARD : 'bg-base-100'} {fluid
 		? 'w-full'
 		: 'w-44'} cursor-grab gap-1 rounded-box border p-2 text-xs shadow-sm pointer-coarse:touch-pan-y! {cardBorder(
 		{ review, pending }

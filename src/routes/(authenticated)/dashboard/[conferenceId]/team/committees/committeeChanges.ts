@@ -47,13 +47,8 @@ export function committeeDraftValid(draft: CommitteeDraft) {
 }
 
 /** The server refuses to delete a committee with delegates or papers (`assertCommitteeDeletable`). */
-export function committeeDeletable(
-	committee: Pick<ManagedCommittee, 'delegationMembers' | 'agendaItems'>
-) {
-	return (
-		committee.delegationMembers.length === 0 &&
-		committee.agendaItems.every((item) => item.papers.length === 0)
-	);
+export function committeeDeletable({ delegates, papers }: { delegates: number; papers: number }) {
+	return delegates === 0 && papers === 0;
 }
 
 /** The agenda items of a committee that have no points for discussion yet. */

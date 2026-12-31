@@ -46,7 +46,7 @@
 	let formData = $derived(form.form);
 
 	const content = $derived(
-		await client.liveQuery.conferenceFeatureContent({
+		await client.subscribe.conferenceFeatureContent({
 			__args: { conferenceId },
 			hasAgendaItem: true,
 			hasCalendarDay: true,

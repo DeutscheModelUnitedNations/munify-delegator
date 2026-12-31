@@ -19,12 +19,15 @@ import {
 	poolGroups,
 	roleArgs,
 	roleContainer,
+	roleCardTone,
 	roleDone,
 	rolesWithSeats,
 	seatOptions,
 	singleDropAction,
 	sizeOptions,
+	swapMoves,
 	wishList,
+	wishesSpotlitRole,
 	wishRank,
 	wishStatus,
 	type BoardRoles,
@@ -250,6 +253,20 @@ describe('poolCountsBesidesDraft', () => {
 		});
 		expect([...result]).toEqual([...counts]);
 	});
+
+	it('takes a split delegation out once, not once per part', () => {
+		// split into three parts: three units bring the same delegation along
+		const split = touched('split', 2);
+		const result = poolCountsBesidesDraft({
+			counts,
+			touched: [split, split, split],
+			disqualified: () => false
+		});
+		expect([...result]).toEqual([
+			[2, 2],
+			[4, 1]
+		]);
+	});
 });
 
 describe('inPageOrder', () => {
@@ -345,6 +362,85 @@ describe('dropAction', () => {
 	});
 });
 
+describe('swapping two roles', () => {
+	// Germany and Amnesty (two seats each) are held by a delegation of two, France (three) by one
+	// of three; `p` waits in the pool.
+	const view = boardState(
+		rows({
+			delegations: [
+				delegation('x', 2, 'nation-deu'),
+				delegation('y', 2, 'nsa-amnesty'),
+				delegation('b', 3, 'nation-fra'),
+				delegation('p', 2)
+			],
+			reviews: []
+		}),
+		seated
+	);
+	const drop = (groupKey: string, roleKey: string) =>
+		dropAction({
+			view,
+			groupKey,
+			source: roleContainer(view.groups.find((g) => g.key === groupKey)?.target.roleId ?? ''),
+			container: roleContainer(roleKey)
+		});
+
+	it('swaps a group dropped on a full role with the group holding it', () => {
+		const action = drop('x', 'nsa-amnesty');
+		expect(action?.type).toBe('swap');
+		expect(
+			action?.type === 'swap' && action.moves.map((move) => [move.group.key, move.target?.roleId])
+		).toEqual([
+			['x', 'nsa-amnesty'],
+			['y', 'nation-deu']
+		]);
+	});
+
+	it('refuses a swap that would leave a role over capacity', () => {
+		// three people do not fit Germany's two seats, either way round
+		expect(drop('b', 'nation-deu')).toEqual({ type: 'full' });
+		expect(drop('x', 'nation-fra')).toEqual({ type: 'full' });
+	});
+
+	it('swaps only between roles: a group from the pool does not push one out', () => {
+		expect(
+			dropAction({
+				view,
+				groupKey: 'p',
+				source: POOL_CONTAINER,
+				container: roleContainer('nation-deu')
+			})
+		).toEqual({ type: 'full' });
+	});
+
+	it('offers no swap with an empty role or the role the group holds', () => {
+		const group = view.groups.find((g) => g.key === 'x');
+		const role = (key: string) => view.seated.find((r) => r.key === key);
+		const own = role('nation-deu');
+		expect(group && own && swapMoves({ view, group, role: own })).toBeUndefined();
+		const empty = boardState(rows({ delegations: [delegation('x', 2, 'nation-deu')] }), seated);
+		const amnesty = empty.seated.find((r) => r.key === 'nsa-amnesty');
+		const alone = empty.groups.find((g) => g.key === 'x');
+		expect(alone && amnesty && swapMoves({ view: empty, group: alone, role: amnesty })).toBe(
+			undefined
+		);
+	});
+});
+
+describe('roleCardTone', () => {
+	const tone = (changes: Partial<Parameters<typeof roleCardTone>[0]>) =>
+		roleCardTone({ free: 1, done: false, highlight: false, swappable: false, ...changes });
+
+	it('shows over capacity first, then a swap, then full, then a fit', () => {
+		expect(tone({ free: -1, swappable: true })).toContain('border-error');
+		expect(tone({ free: 0, swappable: true })).toContain('border-dashed');
+		expect(tone({ free: 0, highlight: true })).toContain('border-success');
+		expect(tone({ done: true })).toContain('border-success');
+		expect(tone({ highlight: true })).toBe('border-primary bg-primary/10');
+		expect(tone({})).toBe('border-base-300 bg-base-200');
+	});
+});
+
 describe('assignmentMutation', () => {
 	const group = (overrides: Partial<AssignmentGroup>): AssignmentGroup => ({
 		key: 'k',
@@ -428,6 +524,21 @@ describe('describeRole and wishRank', () => {
 		expect(wishRank({ wishes: undefined, target: { roleId: 'nation-fra' } })).toBeUndefined();
 	});
 
+	describe('wishesSpotlitRole', () => {
+		it('picks out a card wishing for the role under the pointer', () => {
+			const wishRoleIds = ['nation-fra', 'nsa-amnesty'];
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nsa-amnesty' })).toBe(true);
+			expect(wishesSpotlitRole({ wishRoleIds, spotlightRoleId: 'nation-deu' })).toBe(false);
+		});
+
+		it('picks out nothing while no role is under the pointer', () => {
+			expect(wishesSpotlitRole({ wishRoleIds: ['nation-fra'], spotlightRoleId: undefined })).toBe(
+				false
+			);
+			expect(wishesSpotlitRole({ wishRoleIds: [], spotlightRoleId: undefined })).toBe(false);
+		});
+	});
+
 	describe('wishList', () => {
 		const wishes = [
 			{ rank: 2, roleId: 'nation-fra', role: { nation: { alpha3Code: 'FRA' } } },
@@ -457,11 +568,11 @@ describe('describeRole and wishRank', () => {
 			]);
 		});
 
-		it('puts the wish matching the role first', () => {
+		it('marks the wish matching the role and keeps the order of the wishes', () => {
 			const nation = wishList({ wishes, target: { roleId: 'nation-fra' }, nationName: name });
 			expect(nation.map((wish) => [wish.key, wish.matches])).toEqual([
-				['nation-fra', true],
 				['nsa-amnesty', false],
+				['nation-fra', true],
 				['nameless', false]
 			]);
 			const nsa = wishList({ wishes, target: { roleId: 'nsa-amnesty' }, nationName: name });

@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import type { Context } from '#api/context';
 import {
 	assertTeamPermission,
@@ -20,10 +20,11 @@ import {
 	liveWhere,
 	type CallerFacts
 } from '#api/services/authHelper/callerFacts';
-import { callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
+import { allowed, callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
+import { grantOf } from '#api/services/authHelper/grant';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
-import { isGroupChat, type ChatInbox, type ChatSide } from '#lib/helpers/chat';
+import { isGroupChat, type ChatInbox, type ChatKind, type ChatSide } from '#lib/helpers/chat';
 import { hasAcceptedTerms } from '#api/handlers/messagingTerms/messagingTermsService';
 import type { ChatRow, InboxOption, TeamChatTarget } from './chatService';
 
@@ -47,34 +48,37 @@ import type { ChatRow, InboxOption, TeamChatTarget } from './chatService';
  * while a report is open, and a system admin only then.
  */
 export function registerChatAbilities() {
-	abilityBuilder.chat.allow('read').when(adminChats);
+	abilities.chat.allow('read').when(({ context }) => {
+		const where = adminChats(context);
+		return where && grantOf({ where });
+	});
 	// the parties never learn who of an inbox said where their chat stands, not even by filtering
-	abilityBuilder.chat.allow('read').when(
+	abilities.chat.allow('read').when(
 		liveRule((args) => {
 			const where = partyOfChat(args);
 			return where && { where, columns: HIDDEN_FROM_CHAT_PARTIES };
 		})
 	);
-	abilityBuilder.chat.allow('read').when(liveWhere(teamGroupOfChat));
-	abilityBuilder.chat.allow('read').when(liveWhere(inboxOfChat));
-	abilityBuilder.chat.allow('read').when(liveWhere(trustedChats));
+	abilities.chat.allow('read').when(liveWhere(teamGroupOfChat));
+	abilities.chat.allow('read').when(liveWhere(inboxOfChat));
+	abilities.chat.allow('read').when(liveWhere(trustedChats));
 
 	// A message is read with its chat.
-	abilityBuilder.chatMessage.allow('read').when((ctx) => {
-		const where = adminChats(ctx)?.where;
-		return where ? { where: { chat: where } } : undefined;
+	abilities.chatMessage.allow('read').when(({ context: ctx }) => {
+		const chat = adminChats(ctx);
+		return chat && grantOf({ where: { chat } });
 	});
 	// The parties (and the team in a group) read a message participant care hid without its text
 	// and without who hid it and why (`hiddenAt` tells them it is hidden). Masked, the text cannot
 	// be filtered by either.
-	abilityBuilder.chatMessage
+	abilities.chatMessage
 		.allow('read')
 		.when(
 			liveWhere((args) =>
 				hop(takesPartIn(args), (chat) => ({ chat, hiddenAt: { isNull: true as const } }))
 			)
 		);
-	abilityBuilder.chatMessage.allow('read').when(
+	abilities.chatMessage.allow('read').when(
 		liveRule((args) => {
 			const where = hop(takesPartIn(args), (chat) => ({
 				chat,
@@ -83,16 +87,16 @@ export function registerChatAbilities() {
 			return where && { where, columns: HIDDEN_FROM_PARTIES };
 		})
 	);
-	abilityBuilder.chatMessage
+	abilities.chatMessage
 		.allow('read')
 		.when(liveWhere((args) => hop(inboxOfChat(args), (chat) => ({ chat }))));
-	abilityBuilder.chatMessage
+	abilities.chatMessage
 		.allow('read')
 		.when(liveWhere((args) => hop(trustedChats(args), (chat) => ({ chat }))));
 
 	// Reports are participant care's.
-	abilityBuilder.chatReport.allow(['read', 'update']).when(systemAdmin);
-	abilityBuilder.chatReport
+	abilities.chatReport.allow(['read', 'update']).when(systemAdmin);
+	abilities.chatReport
 		.allow(['read', 'update'])
 		.when(
 			liveWhere((args) => isTeamMemberOfConference({ ...args, roles: PARTICIPANT_CARE_ROLES }))
@@ -111,16 +115,8 @@ const HIDDEN_FROM_PARTIES = {
 } as const;
 
 function adminChats(ctx: Context) {
-	return isSystemAdmin(ctx)
-		? {
-				where: {
-					OR: [
-						{ kind: 'TEAM' as const, inbox: { ne: 'TRUSTED_PERSON' as const } },
-						{ underReview: true }
-					]
-				}
-			}
-		: undefined;
+	const teamChats = { kind: 'TEAM' as const, inbox: { ne: 'TRUSTED_PERSON' as const } };
+	return isSystemAdmin(ctx) ? { OR: [teamChats, { underReview: true as const }] } : undefined;
 }
 
 /** The committees and custom roles whose groups somebody is in. */
@@ -429,9 +425,10 @@ function participantIdIn({ facts, conferenceId }: { facts: CallerFacts; conferen
 
 /** The chat as far as the caller reads it (NOT_FOUND otherwise), with their side of it. */
 export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string }) {
-	const chat = await db.query.chat.findFirst(
-		(await ctx.abilities.chat.filter('read')).merge({ where: { id } }).query.single
-	);
+	ctx.mustBeLoggedIn();
+	const chat = await db.query.chat.findFirst({
+		where: await allowed({ ctx, table: 'chat', action: 'read', where: { id } })
+	});
 	if (!chat) throw apiError({ code: 'NOT_FOUND', message: m.chatNotFound() });
 	const facts = await callerFacts(ctx);
 	const side = chatSide({ ctx, facts, chat });
@@ -442,6 +439,40 @@ export async function readableChat({ ctx, id }: { ctx: ApiContext; id: string })
 		participantId:
 			side === 'PARTICIPANT' ? participantIdIn({ facts, conferenceId: chat.conferenceId }) : null
 	};
+}
+
+const GROUP_KINDS: ChatRow['kind'][] = ['DELEGATION', 'COMMITTEE', 'ROLE'];
+
+/**
+ * Every chat of a conference the caller reads, with their side of it. `kinds` narrows it down,
+ * `written` to the chats holding a message.
+ */
+export async function chatsReadBy({
+	ctx,
+	conferenceId,
+	kinds,
+	written = false
+}: {
+	ctx: ApiContext;
+	conferenceId: string;
+	kinds?: ChatKind[];
+	written?: boolean;
+}) {
+	ctx.mustBeLoggedIn();
+	const chats = await db.query.chat.findMany({
+		where: await allowed({
+			ctx,
+			table: 'chat',
+			action: 'read',
+			where: {
+				conferenceId,
+				...(kinds && { kind: { in: kinds } }),
+				...(written && { lastMessageAt: { isNotNull: true as const } })
+			}
+		})
+	});
+	const facts = await callerFacts(ctx);
+	return chats.map((chat) => ({ chat, side: chatSide({ ctx, facts, chat }) }));
 }
 
 /**
@@ -456,14 +487,8 @@ export async function groupChatsReadBy({
 	ctx: ApiContext;
 	conferenceId: string;
 }) {
-	ctx.mustBeLoggedIn();
-	const chats = await db.query.chat.findMany(
-		(await ctx.abilities.chat.filter('read')).merge({
-			where: { conferenceId, kind: { in: ['DELEGATION', 'COMMITTEE', 'ROLE'] } }
-		}).query.many
-	);
-	const facts = await callerFacts(ctx);
-	return chats.filter((chat) => chatSide({ ctx, facts, chat }) !== 'REVIEW').map((chat) => chat.id);
+	const groups = await chatsReadBy({ ctx, conferenceId, kinds: GROUP_KINDS });
+	return groups.filter(({ side }) => side !== 'REVIEW').map(({ chat }) => chat.id);
 }
 
 /** `readableChat` for somebody who takes part in it: a party or the inbox. FORBIDDEN while only reviewing. */

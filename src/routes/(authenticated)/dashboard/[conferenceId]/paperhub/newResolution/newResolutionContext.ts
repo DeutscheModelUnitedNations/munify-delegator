@@ -22,7 +22,7 @@ export async function fetchNewResolutionContext({
 	userId: string;
 }) {
 	const [delegationMembers, conferenceAgendaItems, conference] = await Promise.all([
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: {
 				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
 			},
@@ -40,14 +40,14 @@ export async function fetchNewResolutionContext({
 			}
 		}),
 		// Non-state actors sit in no committee and write on any agenda item of the conference
-		client.liveQuery.committeeAgendaItems({
+		client.subscribe.committeeAgendaItems({
 			__args: { where: { committee: { conferenceId: { eq: conferenceId } } } },
 			id: true,
 			title: true,
 			committee: { name: true, abbreviation: true, resolutionHeadline: true }
 		}),
 		// What the resolution header prints about the conference
-		client.liveQuery.conference({
+		client.subscribe.conference({
 			__args: { id: conferenceId },
 			id: true,
 			title: true,

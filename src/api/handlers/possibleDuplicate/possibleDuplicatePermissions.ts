@@ -1,5 +1,6 @@
+import { allowed } from '#api/services/authHelper/utils';
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	hop,
@@ -14,11 +15,11 @@ import { actingUserId } from '#api/services/authHelper/utils';
 /** The abilities of possible duplicate pairs. Nobody deletes one; a scan drops stale open pairs. */
 export function registerPossibleDuplicateAbilities() {
 	// System admins read and decide every pair.
-	abilityBuilder.possibleDuplicate.allow(['read', 'update']).when(systemAdmin);
+	abilities.possibleDuplicate.allow(['read', 'update']).when(systemAdmin);
 	// Participant care (project management and participant care) reads and decides a pair when
 	// either account is in its care (`isCaredForUser`). How much of the *other* account it reads
 	// is a rule on the user table.
-	abilityBuilder.possibleDuplicate.allow(['read', 'update']).when(
+	abilities.possibleDuplicate.allow(['read', 'update']).when(
 		liveWhere((args) => {
 			return hop(isCaredForUser(args), (caredFor) => ({
 				OR: [{ user: caredFor }, { candidate: caredFor }]
@@ -55,8 +56,7 @@ export async function assertCanDecidePossibleDuplicate({
 }) {
 	const callerId = actingUserId(ctx);
 	const pair = await db.query.possibleDuplicate.findFirst({
-		...(await ctx.abilities.possibleDuplicate.filter('update')).merge({ where: { id } }).query
-			.single,
+		where: await allowed({ ctx, table: 'possibleDuplicate', action: 'update', where: { id } }),
 		columns: { id: true }
 	});
 	if (!pair) throw apiError({ code: 'NOT_FOUND', message: m.possibleDuplicateNotFound() });

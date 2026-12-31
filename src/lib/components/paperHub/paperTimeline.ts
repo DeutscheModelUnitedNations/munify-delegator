@@ -1,4 +1,4 @@
-import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 import type { Bar3DChartData } from '#lib/components/charts/echarts/bar3DOptions';
 
 /**
@@ -16,11 +16,11 @@ type When = Date | string;
 export interface TimelinePaper {
 	versions: Array<{
 		createdAt: When;
-		status: PaperstatusEnum;
+		status: PaperStatusEnum;
 		reviews: Array<{
 			createdAt: When;
-			statusBefore?: PaperstatusEnum | null;
-			statusAfter?: PaperstatusEnum | null;
+			statusBefore?: PaperStatusEnum | null;
+			statusAfter?: PaperStatusEnum | null;
 		}>;
 	}>;
 }
@@ -44,7 +44,7 @@ export function weekStart(date: Date) {
 }
 
 /** Drafts are not handed in yet; papers sent back without a review are left out of statistics. */
-function isTimelineStatus(status: PaperstatusEnum): status is TimelineStatus {
+function isTimelineStatus(status: PaperStatusEnum): status is TimelineStatus {
 	return TIMELINE_STATUSES.some((shown) => shown === status);
 }
 
@@ -59,7 +59,7 @@ function statusAtHandIn({
 }: {
 	version: TimelinePaper['versions'][number];
 	reviewedBefore: boolean;
-}): PaperstatusEnum {
+}): PaperStatusEnum {
 	const firstReview = version.reviews.toSorted(
 		(a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
 	)[0];
@@ -98,7 +98,7 @@ function statusAt({
 	changes: ReturnType<typeof statusChanges>;
 	at: number;
 }): TimelineStatus | undefined {
-	let current: PaperstatusEnum | undefined;
+	let current: PaperStatusEnum | undefined;
 	for (const change of changes) {
 		if (change.at > at) break;
 		current = change.status;

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '../support/test';
 import { fixedTestUser, loginAs } from '../support/auth';
 import { teamFunctionTableFixture as fixture } from '../seed/teamFunctionTable';
+import { codeOf } from '../support/errors';
 
 // Handing out functions right in the team table: project management switches on the column set
 // "Funktionen", makes a member consultant of a committee and looks after the press, and the
@@ -136,9 +137,9 @@ test('only who manages the team sends the overview, and only to its own members'
 				variables: { c: fixture.conferenceId, ids }
 			}
 		});
-		const body = (await res.json()) as { errors?: { extensions?: { code?: string } }[] };
+		const body = (await res.json()) as { errors?: { extensions?: object }[] };
 		await page.context().close();
-		return body.errors?.[0]?.extensions?.code;
+		return codeOf(body);
 	};
 	// a member without the right to manage the team
 	expect(await send(fixture.team.chair, ['e2e-anything'])).toBe('FORBIDDEN');

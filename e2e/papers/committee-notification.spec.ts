@@ -40,15 +40,15 @@ const content = (text: string) => ({
 	content: [{ type: 'paragraph', content: [{ type: 'text', text }] }]
 });
 
-const CREATE = `mutation ($d: ID!, $i: ID!, $content: JSON!, $status: PaperstatusEnum!) {
+const CREATE = `mutation ($d: ID!, $i: ID!, $content: JSON!, $status: PaperStatusEnum!) {
 	createPaper(delegationId: $d, agendaItemId: $i, type: POSITION_PAPER, content: $content, status: $status) { id }
 }`;
-const UPDATE = `mutation ($id: ID!, $content: JSON!, $status: PaperstatusEnum) {
+const UPDATE = `mutation ($id: ID!, $content: JSON!, $status: PaperStatusEnum) {
 	updatePaper(paperId: $id, content: $content, status: $status) { id }
 }`;
 const VERSIONS = `query ($id: ID!) { paper(id: $id) { versions { id version } } }`;
 const LOG = `query ($c: ID!) {
-	emailLogs(where: { conferenceId: { eq: $c }, kind: PAPER_SUBMITTED }) {
+	emailLogs(where: { conferenceId: { eq: $c }, kind: { eq: PAPER_SUBMITTED } }) {
 		userId subjectKey trigger sentById
 	}
 }`;

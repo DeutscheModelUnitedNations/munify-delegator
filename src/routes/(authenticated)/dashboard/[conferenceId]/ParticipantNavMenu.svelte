@@ -51,7 +51,7 @@
 	const [user, conference, delegation, supervisor] = $derived(
 		await Promise.all([
 			getCurrentUser(),
-			client.liveQuery.conference({
+			client.subscribe.conference({
 				__args: { id: conferenceId },
 				state: true,
 				startConference: true,
@@ -65,13 +65,13 @@
 				linkToPaperInbox: true
 			}),
 			delegationId
-				? client.liveQuery.delegation({
+				? client.subscribe.delegation({
 						__args: { id: delegationId },
 						members: { assignedCommittee: { id: true } }
 					})
 				: undefined,
 			supervisorId
-				? client.liveQuery.conferenceSupervisor({
+				? client.subscribe.conferenceSupervisor({
 						__args: { id: supervisorId },
 						plansOwnAttendenceAtConference: true,
 						supervisedDelegationMembers: { delegation: { assignedRole: { id: true } } },

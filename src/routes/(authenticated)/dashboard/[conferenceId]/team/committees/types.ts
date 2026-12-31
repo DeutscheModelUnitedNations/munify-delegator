@@ -3,7 +3,6 @@ export interface AgendaItem {
 	title: string;
 	teaserText: string | null;
 	discussionPoints: string[];
-	papers: { id: string }[];
 }
 
 export interface ManagedCommittee {
@@ -14,6 +13,5 @@ export interface ManagedCommittee {
 	resolutionHeadline: string | null;
 	/** the nation roles the committee seats */
 	roles: { id: string }[];
-	delegationMembers: { id: string }[];
 	agendaItems: AgendaItem[];
 }

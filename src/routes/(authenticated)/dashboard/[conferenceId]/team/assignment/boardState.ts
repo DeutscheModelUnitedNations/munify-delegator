@@ -239,7 +239,8 @@ export function sizeOptions({
 /**
  * The backend's per-size count of the pool (applied delegations without a live role), less the
  * delegations the draft touches: those reach the board as groups of their own and are counted
- * there (`sizeOptions`), so the counts need not be asked for again on every move.
+ * there (`sizeOptions`), so the counts need not be asked for again on every move. Each delegation
+ * counts once, however many units (parts of a split) it has.
  */
 export function poolCountsBesidesDraft({
 	counts,
@@ -255,7 +256,11 @@ export function poolCountsBesidesDraft({
 	disqualified: (delegationId: string) => boolean;
 }) {
 	const result = new Map(counts);
+	// A split delegation reaches the draft as one unit per part, but left the pool only once.
+	const seen = new Set<string>();
 	for (const delegation of touched) {
+		if (seen.has(delegation.id)) continue;
+		seen.add(delegation.id);
 		if (delegation.assignedRoleId) continue;
 		if (disqualified(delegation.id)) continue;
 		const size = delegation.members.length;
@@ -363,10 +368,53 @@ export function rolesWithSeats({ view, seats }: { view: BoardState; seats: numbe
 export const POOL_CONTAINER = 'pool';
 export const roleContainer = (key: string) => `role:${key}`;
 
-export type DropAction =
-	{ type: 'assign'; group: AssignmentGroup; target: Target | null } | { type: 'full' };
+/** A group and the role it is to be planned for (null: none). */
+export interface GroupMove {
+	group: AssignmentGroup;
+	target: Target | null;
+}
 
-/** What dropping the group `groupKey` into `container` does, if anything. */
+export type DropAction =
+	({ type: 'assign' } & GroupMove) | { type: 'swap'; moves: GroupMove[] } | { type: 'full' };
+
+const sizeOf = (groups: readonly AssignmentGroup[]) =>
+	groups.reduce((sum, group) => sum + group.size, 0);
+
+/**
+ * The moves that swap `group` with whatever `role` holds: the group takes the role, the groups
+ * holding it take the group's role. Only between two roles, and only when both then have the seats;
+ * undefined otherwise (the group holds no role or this one, the role holds nobody, or a side would
+ * be over capacity).
+ */
+export function swapMoves({
+	view,
+	group,
+	role
+}: {
+	view: BoardState;
+	group: AssignmentGroup;
+	role: SeatedRole;
+}): GroupMove[] | undefined {
+	const sourceKey = targetKey(group.target);
+	if (!sourceKey || sourceKey === role.key) return undefined;
+	const source = view.seated.find((candidate) => candidate.key === sourceKey);
+	if (!source) return undefined;
+	const holders = view.groups.filter((candidate) => targetKey(candidate.target) === role.key);
+	if (holders.length === 0) return undefined;
+	const roleLeft = freeSeats({ view, role }) + sizeOf(holders);
+	const sourceLeft = freeSeats({ view, role: source }) + group.size;
+	if (roleLeft < group.size || sourceLeft < sizeOf(holders)) return undefined;
+	return [
+		{ group, target: role.target },
+		...holders.map((holder) => ({ group: holder, target: source.target }))
+	];
+}
+
+/**
+ * What dropping the group `groupKey` into `container` does, if anything: plan the role (or none,
+ * in the pool), swap with the groups of a full role (`swapMoves`), or nothing but a notice that
+ * the role is full.
+ */
 export function dropAction({
 	view,
 	groupKey,
@@ -383,8 +431,11 @@ export function dropAction({
 	if (container === POOL_CONTAINER) return { type: 'assign', group, target: null };
 	const role = view.seated.find((candidate) => roleContainer(candidate.key) === container);
 	if (!role) return undefined;
-	if (freeSeats({ view, role }) < group.size) return { type: 'full' };
-	return { type: 'assign', group, target: role.target };
+	if (freeSeats({ view, role }) >= group.size)
+		return { type: 'assign', group, target: role.target };
+	// A full role swaps with the role the group comes from, so roles can be traded by dragging.
+	const moves = swapMoves({ view, group, role });
+	return moves ? { type: 'swap', moves } : { type: 'full' };
 }
 
 /**
@@ -460,6 +511,27 @@ export function wishStatus({
 	return { rank: wishRank({ wishes, target }) };
 }
 
+/**
+ * The border and background of a role on the board: over capacity, a swap the current drag would
+ * make, full (or done), a fit for the current drag, or plain.
+ */
+export function roleCardTone({
+	free,
+	done,
+	highlight,
+	swappable
+}: {
+	free: number;
+	done: boolean;
+	highlight: boolean;
+	swappable: boolean;
+}) {
+	if (free < 0) return 'border-error bg-error/10';
+	if (swappable) return 'border-primary bg-primary/10 border-dashed';
+	if (free === 0 || done) return 'border-success bg-success/5';
+	return highlight ? 'border-primary bg-primary/10' : 'border-base-300 bg-base-200';
+}
+
 /** The border of a card on the board: excluded, flagged, planned to change, or plain. */
 export function cardBorder({
 	review,
@@ -499,8 +571,8 @@ function wishMatches({ wish, target }: { wish: ListedWish; target: Target }) {
 }
 
 /**
- * Every wish of a delegation as a card lists it: the one matching its role first, then by rank.
- * `prioritized` marks the wish the team prioritized.
+ * Every wish of a delegation as a card lists it, by rank (first wish first), so the team still
+ * sees which wish a role fulfils. `matches` marks the wish that is the held role, `prioritized` marks the wish the team prioritized.
  */
 export function wishList({
 	wishes,
@@ -523,7 +595,21 @@ export function wishList({
 			matches: wishMatches({ wish, target }),
 			prioritized: wish.roleId === prioritizedRoleId
 		}))
-		.toSorted((a, b) => Number(b.matches) - Number(a.matches) || a.rank - b.rank);
+		.toSorted((a, b) => a.rank - b.rank);
+}
+
+/**
+ * Whether a card stands out while the pointer rests on a role: one of its wishes is that role.
+ * `spotlightRoleId` is the role under the pointer, undefined while none is.
+ */
+export function wishesSpotlitRole({
+	wishRoleIds,
+	spotlightRoleId
+}: {
+	wishRoleIds: readonly string[];
+	spotlightRoleId: string | undefined;
+}) {
+	return spotlightRoleId !== undefined && wishRoleIds.includes(spotlightRoleId);
 }
 
 export const CONVERT_CONTAINER = 'convert';

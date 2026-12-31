@@ -4,9 +4,9 @@ import { CombinedError } from '@urql/core';
  * The failures a client acts on instead of just showing their message.
  *
  * The message of an error is text for a person and is translated into their language, so code
- * must never branch on it. An error the client has to recognise carries one of these in
- * `extensions.code` (the server side is `apiError` in `#api/services/errors`). Add a code here
- * first; both sides then fail to compile until they agree.
+ * must never branch on it. An error the client has to recognise carries one of these (the server
+ * side is `apiError` in `#api/services/errors`). Add a code here first; both sides then fail to
+ * compile until they agree.
  */
 const ERROR_CODES = [
 	/** There is no signed-in user. */
@@ -35,12 +35,38 @@ function isErrorCode(value: unknown): value is ErrorCode {
 	return ERROR_CODES.some((code) => code === value);
 }
 
+/**
+ * How a code rumble has no word for travels: rumble answers a closed set of codes and drops
+ * extensions of the app's own, but passes on the `columns` an error names.
+ */
+const CODE_NOTE = 'code=';
+export const codeNote = (code: ErrorCode) => `${CODE_NOTE}${code}`;
+
+type AnsweredError = { extensions?: Record<string, unknown> };
+
+function notesOf({ extensions }: AnsweredError): string[] {
+	const columns: unknown = extensions?.columns;
+	return Array.isArray(columns) ? columns.filter((note) => typeof note === 'string') : [];
+}
+
+/** The app's code of one answered error, undefined for a fault of the API. */
+export function codeOfError(error: AnsweredError): ErrorCode | undefined {
+	const noted = notesOf(error)
+		.find((note) => note.startsWith(CODE_NOTE))
+		?.slice(CODE_NOTE.length);
+	if (isErrorCode(noted)) return noted;
+	const code: unknown = error.extensions?.code;
+	// rumble's own refusals of malformed input
+	if (code === 'BAD_REQUEST') return 'INVALID_INPUT';
+	return isErrorCode(code) ? code : undefined;
+}
+
 /** The code a failed operation carries, if the API gave it one. */
 export function errorCodeOf(err: unknown): ErrorCode | undefined {
 	if (!(err instanceof CombinedError)) return undefined;
 	for (const graphQLError of err.graphQLErrors) {
-		const code: unknown = graphQLError.extensions?.code;
-		if (isErrorCode(code)) return code;
+		const code = codeOfError(graphQLError);
+		if (code) return code;
 	}
 	return undefined;
 }
@@ -55,7 +81,7 @@ export function isCodedApiError(err: unknown) {
 	if (!(err instanceof CombinedError) || err.networkError) return false;
 	return (
 		err.graphQLErrors.length > 0 &&
-		err.graphQLErrors.every((graphQLError) => isErrorCode(graphQLError.extensions?.code))
+		err.graphQLErrors.every((graphQLError) => codeOfError(graphQLError) !== undefined)
 	);
 }
 
@@ -70,8 +96,7 @@ export function hasErrorCode({ err, code }: { err: unknown; code: ErrorCode }) {
  */
 export function apiErrorMessageOf(err: unknown) {
 	if (!(err instanceof CombinedError)) return undefined;
-	return err.graphQLErrors.find((graphQLError) => isErrorCode(graphQLError.extensions?.code))
-		?.message;
+	return err.graphQLErrors.find((graphQLError) => codeOfError(graphQLError) !== undefined)?.message;
 }
 
 /**

@@ -128,7 +128,7 @@
 
 		// What gets checked is what gets created: the form stays editable while the lookup runs
 		const paper: NewPaper = {
-			conferenceId: params.conferenceId,
+			conferenceId,
 			delegationId: delegation?.id,
 			type: $formData.type,
 			content,

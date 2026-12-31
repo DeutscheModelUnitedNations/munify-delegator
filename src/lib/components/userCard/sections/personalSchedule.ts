@@ -13,17 +13,17 @@ export function fetchPersonalSchedule({
 	userId: string;
 }) {
 	return Promise.all([
-		client.liveQuery.conference({
+		client.subscribe.conference({
 			__args: { id: conferenceId },
 			timezone: true,
 			showCalendar: true
 		}),
-		client.liveQuery.calendarDays({
+		client.subscribe.calendarDays({
 			__args: calendarDaysOf(conferenceId),
 			...calendarDayFields,
 			entries: { ...calendarDayFields.entries, surveyOptions: { id: true } }
 		}),
-		client.liveQuery.surveyAnswers({
+		client.subscribe.surveyAnswers({
 			__args: {
 				where: {
 					user: { id: { eq: userId } },

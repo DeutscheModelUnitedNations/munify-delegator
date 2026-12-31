@@ -1,6 +1,6 @@
 import type {
-	AdministrativestatusEnum,
-	MediaconsentstatusEnum
+	AdministrativeStatusEnum,
+	MediaConsentStatusEnum
 } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import type { FormalityKey } from '../formalities';
@@ -15,7 +15,7 @@ export const FORMALITY_META: Record<FormalityKey, { icon: string; title: () => s
 	mediaConsentStatus: { icon: 'camera-slash', title: () => m.mediaConsentStatus() }
 };
 
-export const administrativeOptions = (): StatusOption<AdministrativestatusEnum>[] => [
+export const administrativeOptions = (): StatusOption<AdministrativeStatusEnum>[] => [
 	{ value: 'PENDING', label: m.statusPending(), icon: 'hourglass-medium', tone: 'warning' },
 	{ value: 'PROBLEM', label: m.statusProblem(), icon: 'warning', tone: 'error' },
 	{
@@ -28,7 +28,7 @@ export const administrativeOptions = (): StatusOption<AdministrativestatusEnum>[
 ];
 
 /** What is allowed is neither good nor bad, only not knowing it is open. */
-export const mediaConsentOptions = (): StatusOption<MediaconsentstatusEnum>[] => [
+export const mediaConsentOptions = (): StatusOption<MediaConsentStatusEnum>[] => [
 	{
 		value: 'NOT_SET',
 		label: m.mediaConsentStatusNotSet(),

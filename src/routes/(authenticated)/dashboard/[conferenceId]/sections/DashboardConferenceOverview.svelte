@@ -20,7 +20,7 @@
 	let { conferenceId, userId, hasAssignedRole, afterHeader, teamRoles }: Props = $props();
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			id: true,
 			title: true,

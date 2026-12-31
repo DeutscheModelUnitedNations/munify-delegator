@@ -1,15 +1,17 @@
 import { db, schema } from '#api/db/db';
-import type { ApiContext } from '#api/rumble';
-import type { InferSelectModel } from 'drizzle-orm';
+import type { relations } from '#api/db/relations';
+import type { InferSelectModel, RelationsFilter } from 'drizzle-orm';
 import { birthdayBoundsForAge, getAgeAtConference } from '#lib/helpers/ageChecker';
 import { ageBands, ageIssue, type AgeBand, type AgeRole } from '#lib/helpers/plausibilityRules';
-import { assertFindFirstExists } from '@m1212e/rumble';
+import { assertFindFirstExists } from '#api/services/rows';
 import { invalidProfileFields } from '#lib/schemata/userForm';
 
 export type PlausibilityUser = InferSelectModel<typeof schema.user>;
 
-/** The caller's `read` filter on users, which decides who the plausibility lists may show. */
-export type ReadableUsers = Awaited<ReturnType<ApiContext['abilities']['user']['filter']>>;
+/** Finds users as far as the caller may read them, which decides who the lists may show. */
+type ReadableUsers = (
+	where: RelationsFilter<(typeof relations)['user'], typeof relations>
+) => Promise<PlausibilityUser[]>;
 
 /**
  * Flags participants whose age on the first conference day does not fit the role they registered
@@ -56,7 +58,7 @@ export async function findPlausibilityIssues({
 			range: { gte: band.gte, lte: band.lt === undefined ? undefined : band.lt - 1 },
 			startConference: conference.startConference
 		});
-		return db.query.user.findMany(readableUsers.merge({ where: { ...who, birthday } }).query.many);
+		return readableUsers({ ...who, birthday });
 	};
 
 	const [tooYoungUsers, tooOldUsers, shouldBeSupervisor, shouldNotBeSupervisor, candidates] =
@@ -65,17 +67,7 @@ export async function findPlausibilityIssues({
 			usersAged({ who: participating, band: bands.tooOld }),
 			usersAged({ who: participating, band: bands.shouldBeSupervisor }),
 			usersAged({ who: supervising, band: bands.shouldNotBeSupervisor }),
-			db.query.user.findMany(
-				readableUsers.merge({
-					where: {
-						OR: [
-							{ singleParticipant: { participant: { conferenceId } } },
-							{ delegationMemberships: { participant: { conferenceId } } },
-							{ conferenceSupervisor: { participant: { conferenceId } } }
-						]
-					}
-				}).query.many
-			)
+			readableUsers({ OR: [...participating.OR, supervising] })
 		]);
 
 	return {

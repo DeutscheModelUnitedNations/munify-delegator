@@ -24,7 +24,7 @@
 	// it, which creates a new query, which updates again - the page never stops re-rendering.
 	const [surveys, conference] = $derived(
 		await Promise.all([
-			client.liveQuery.surveyQuestions({
+			client.subscribe.surveyQuestions({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
 					orderBy: { createdAt: 'desc' }
@@ -32,7 +32,7 @@
 				id: true,
 				hidden: true
 			}),
-			client.liveQuery.conference({ __args: { id: conferenceId }, timezone: true })
+			client.subscribe.conference({ __args: { id: conferenceId }, timezone: true })
 		])
 	);
 	const conferenceTimezone = $derived(conference?.timezone ?? 'UTC');

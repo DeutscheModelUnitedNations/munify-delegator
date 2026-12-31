@@ -10,7 +10,7 @@ import { toTeamMemberRow, type TeamMemberRow } from './teamMemberRows';
  */
 async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
 	if (ids.length === 0) return () => [];
-	const members = await client.liveQuery.teamMembers({
+	const members = await client.subscribe.teamMembers({
 		__args: { where: { id: { in: ids } } },
 		role: true,
 		createdAt: true,
@@ -47,7 +47,7 @@ async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
  * are asked for under each member, so no list cap cuts them off.
  */
 async function memberChanges(conferenceId: string): Promise<() => string> {
-	const members = await client.liveQuery.teamMembers({
+	const members = await client.subscribe.teamMembers({
 		// newest first: a list answers at most 1000 rows, and a new one has to be among them
 		__args: {
 			where: { conferenceId: { eq: conferenceId } },

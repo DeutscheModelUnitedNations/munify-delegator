@@ -15,7 +15,7 @@
 	const PUBLIC_LINKS = ['seats', 'preparation'];
 
 	const conference = $derived(
-		await client.liveQuery.conference({
+		await client.subscribe.conference({
 			__args: { id: conferenceId },
 			state: true,
 			linkToPreparationGuide: true

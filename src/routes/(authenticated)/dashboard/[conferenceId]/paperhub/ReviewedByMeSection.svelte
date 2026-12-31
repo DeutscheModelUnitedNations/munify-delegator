@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
-	import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+	import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import Flag from '#lib/components/Flag.svelte';
@@ -28,14 +28,14 @@
 	// Other reviewers' drafts per paper: the same query the paper tables below ask (cached).
 	const [reviewed, drafts] = $derived(
 		await Promise.all([
-			client.liveQuery.myReviewedPapers({
+			client.subscribe.myReviewedPapers({
 				__args: { conferenceId },
 				paperId: true,
 				myLastVerdict: true,
 				myLastReviewedAt: true,
 				waitingSince: true
 			}),
-			client.liveQuery.reviewDraftsInProgress({
+			client.subscribe.reviewDraftsInProgress({
 				__args: { conferenceId },
 				paperId: true,
 				reviewerId: true,
@@ -51,7 +51,7 @@
 
 	// An empty id list matches no paper.
 	const papers = $derived(
-		await client.liveQuery.papers({
+		await client.subscribe.papers({
 			__args: { where: { id: { in: paperIds } } },
 			type: true,
 			status: true,
@@ -72,7 +72,7 @@
 	);
 	type Row = (typeof rows.waiting)[number];
 
-	const STATUS_COLORS: Record<PaperstatusEnum, string> = {
+	const STATUS_COLORS: Record<PaperStatusEnum, string> = {
 		DRAFT: 'text-base-content/50',
 		SUBMITTED: 'text-warning',
 		REVISED: 'text-info',
@@ -85,7 +85,7 @@
 		date ? new Date(date).toLocaleDateString(getLocale()) : '–';
 </script>
 
-{#snippet status(value: PaperstatusEnum | null | undefined)}
+{#snippet status(value: PaperStatusEnum | null | undefined)}
 	{#if value}
 		<span class="flex items-center gap-2 whitespace-nowrap {STATUS_COLORS[value]}">
 			<i aria-hidden="true" class="ph-duotone {getPaperStatusIcon(value)}"></i>

@@ -1,5 +1,5 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	idIn,
 	isSystemAdmin,
@@ -74,11 +74,11 @@ function textReadableReviews(args: RuleArgs) {
 
 /** The abilities of paper reviews: written through `createPaperReview`, never updated. */
 export function registerPaperReviewAbilities() {
-	abilityBuilder.paperReview.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.paperReview.allow(['read', 'update', 'delete']).when(systemAdmin);
 
 	// Authors read the reviews of their own papers, but not who wrote one published under a team
 	// name (`anonymousAs`): the `reviewer` relation then resolves to nothing.
-	abilityBuilder.paperReview
+	abilities.paperReview
 		.allow('read')
 		.when(
 			liveWhere(({ ctx, facts }) =>
@@ -87,7 +87,7 @@ export function registerPaperReviewAbilities() {
 					: undefined
 			)
 		);
-	abilityBuilder.paperReview.allow('read').when(
+	abilities.paperReview.allow('read').when(
 		liveRule(({ ctx, facts }) =>
 			callerUserId(ctx)
 				? {
@@ -105,7 +105,7 @@ export function registerPaperReviewAbilities() {
 	// the whole delegation and its supervisors; who reviewed it and the comment stay between the
 	// authors and the team, as with every other review.
 	for (const paperRule of [submittedPaperOfOwnDelegation, submittedPaperOfSupervisedDelegation]) {
-		abilityBuilder.paperReview.allow('read').when(
+		abilities.paperReview.allow('read').when(
 			liveRule((args) => {
 				const where = hop(paperRule(args), (paper) => ({
 					statusAfter: 'NOT_REVIEWED' as const,
@@ -118,7 +118,7 @@ export function registerPaperReviewAbilities() {
 
 	// The paper team (`reviewPapers`: reviewer, project management, participant care, team
 	// coordinator, content lead) reads the reviews of the conference's papers.
-	abilityBuilder.paperReview.allow('read').when(
+	abilities.paperReview.allow('read').when(
 		liveWhere((args) => {
 			const paper = paperOfTeamConference({ ...args, roles: PAPER_ROLES });
 			return hop(paper, (paper) => ({ paperVersion: { paper } }));

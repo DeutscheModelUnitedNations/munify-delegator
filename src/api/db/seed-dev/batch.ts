@@ -88,6 +88,7 @@ export interface SeedBatch {
 	possibleDuplicate: (typeof schema.possibleDuplicate.$inferInsert)[];
 	conferenceEmailSetting: (typeof schema.conferenceEmailSetting.$inferInsert)[];
 	conferenceEmailText: (typeof schema.conferenceEmailText.$inferInsert)[];
+	letterTemplate: (typeof schema.letterTemplate.$inferInsert)[];
 	emailLog: (typeof schema.emailLog.$inferInsert)[];
 	guidePage: (typeof schema.guidePage.$inferInsert)[];
 	guidePageVersion: (typeof schema.guidePageVersion.$inferInsert)[];
@@ -175,6 +176,7 @@ export function emptyBatch(): SeedBatch {
 		possibleDuplicate: [],
 		conferenceEmailSetting: [],
 		conferenceEmailText: [],
+		letterTemplate: [],
 		emailLog: [],
 		guidePage: [],
 		guidePageVersion: [],
@@ -458,6 +460,10 @@ export async function insertBatch({ db, batch }: { db: NodePgDatabase; batch: Se
 	await insertChunked({
 		rows: batch.conferenceEmailText,
 		insert: (rows) => db.insert(s.conferenceEmailText).values(rows)
+	});
+	await insertChunked({
+		rows: batch.letterTemplate,
+		insert: (rows) => db.insert(s.letterTemplate).values(rows)
 	});
 	await insertChunked({
 		rows: batch.emailLog,

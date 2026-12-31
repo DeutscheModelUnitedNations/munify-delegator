@@ -1,4 +1,5 @@
 import type { ChatInbox } from '#lib/helpers/chat';
+import { fetchAllLive } from './allRows';
 import { client } from './rumbleClient/client';
 
 /**
@@ -65,30 +66,60 @@ export interface ChatListFilter {
 	roleId?: string | null;
 }
 
-/** The caller's chats of a conference that hold a message, the latest first. */
-export function fetchChats({
+/** When a chat was last written in, as a number to sort by. */
+const lastWritten = (chat: { lastMessageAt?: Date | string | null }) =>
+	new Date(chat.lastMessageAt ?? 0).getTime();
+
+/**
+ * Every chat of the caller in a conference that holds a message, the latest first, however many
+ * there are. Answers a reader to call in a `$derived` of its own. Only for a page that lists them;
+ * how much waits in them is `fetchChatCounts`.
+ */
+export async function fetchChats({
 	conferenceId,
 	filter = {}
 }: {
 	conferenceId: string;
 	filter?: ChatListFilter;
 }) {
-	return client.liveQuery.chats({
-		__args: {
-			where: {
-				conferenceId: { eq: conferenceId },
-				lastMessageAt: { isNotNull: true },
-				...(filter.inbox ? { kind: 'TEAM' as const, inbox: filter.inbox } : {}),
-				...(filter.committeeId ? { committeeId: { eq: filter.committeeId } } : {}),
-				...(filter.roleId ? { roleId: { eq: filter.roleId } } : {})
-			},
-			orderBy: { lastMessageAt: 'desc' }
-		},
-		...CHAT_SUMMARY
+	const where = {
+		conferenceId: { eq: conferenceId },
+		lastMessageAt: { isNotNull: true },
+		...(filter.inbox ? { kind: { eq: 'TEAM' as const }, inbox: { eq: filter.inbox } } : {}),
+		...(filter.committeeId ? { committeeId: { eq: filter.committeeId } } : {}),
+		...(filter.roleId ? { roleId: { eq: filter.roleId } } : {})
+	};
+	const read = await fetchAllLive({
+		count: () => client.query.chatsCount({ __args: { where } }),
+		page: (page) =>
+			client.subscribe.chats({
+				__args: { where, orderBy: { id: 'asc' }, ...page },
+				...CHAT_SUMMARY
+			})
+	});
+	return () => read().toSorted((a, b) => lastWritten(b) - lastWritten(a));
+}
+
+export type ChatSummary = ReturnType<Awaited<ReturnType<typeof fetchChats>>>[number];
+
+/** What waits in the caller's chats of a conference, counted by the API over all of them. Live. */
+export function fetchChatCounts(conferenceId: string) {
+	return client.subscribe.chatCounts({
+		__args: { conferenceId },
+		unread: true,
+		unreadInTeam: true,
+		reported: true,
+		latestUnreadChatIds: true
 	});
 }
 
-export type ChatSummary = Awaited<ReturnType<typeof fetchChats>>[number];
+/** The chats with these ids as a list shows them. */
+export function fetchChatsById(ids: string[]) {
+	return client.subscribe.chats({
+		__args: { where: { id: { in: ids } }, orderBy: { lastMessageAt: 'desc' } },
+		...CHAT_SUMMARY
+	});
+}
 
 /**
  * One chat with what its thread needs on top of the summary, as a live list of one (or none, for a
@@ -96,7 +127,7 @@ export type ChatSummary = Awaited<ReturnType<typeof fetchChats>>[number];
  * once stays as it was when it was loaded.
  */
 export function fetchChat(id: string) {
-	return client.liveQuery.chats({
+	return client.subscribe.chats({
 		__args: { where: { id: { eq: id } } },
 		...CHAT_SUMMARY,
 		conferenceId: true,
@@ -112,7 +143,7 @@ export type OpenChat = Awaited<ReturnType<typeof fetchChat>>[number];
 
 /** The latest `limit` messages of a chat, the newest first. */
 export function fetchChatMessages({ chatId, limit }: { chatId: string; limit: number }) {
-	return client.liveQuery.chatMessages({
+	return client.subscribe.chatMessages({
 		__args: { where: { chatId: { eq: chatId } }, orderBy: { createdAt: 'desc' }, limit },
 		id: true,
 		body: true,
@@ -147,7 +178,7 @@ export function fetchChatInboxes({
 	conferenceId: string;
 	participantId?: string;
 }) {
-	return client.liveQuery.chatInboxes({ __args: { conferenceId, participantId }, ...INBOX });
+	return client.subscribe.chatInboxes({ __args: { conferenceId, participantId }, ...INBOX });
 }
 
 export type ChatInboxRow = Awaited<ReturnType<typeof fetchChatInboxes>>[number];
@@ -157,7 +188,7 @@ export type ChatInboxRow = Awaited<ReturnType<typeof fetchChatInboxes>>[number];
  * as a participant the one of their seat, for the team those of their functions.
  */
 export function fetchChatGroups(conferenceId: string) {
-	return client.liveQuery.chatGroups({
+	return client.subscribe.chatGroups({
 		__args: { conferenceId },
 		kind: true,
 		committeeId: true,
@@ -198,7 +229,7 @@ export async function fetchAnswersInbox({
 	cares: boolean;
 }) {
 	if (cares) return true;
-	const functions = await client.liveQuery.teamFunctions({
+	const functions = await client.subscribe.teamFunctions({
 		__args: {
 			where: { teamMember: { userId: { eq: userId }, conferenceId: { eq: conferenceId } } }
 		},

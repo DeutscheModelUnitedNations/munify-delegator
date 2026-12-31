@@ -1,6 +1,6 @@
 import { db, schema } from '#api/db/db';
 import { calendarEntryPubsub } from '#api/pubsub';
-import { assertFirstEntryExists } from '@m1212e/rumble';
+import { assertFirstEntryExists } from '#api/services/rows';
 import { whereRows } from '#api/db/whereRows';
 import { replaceLinks } from '#api/db/replaceLinks';
 import { apiError } from '#api/services/errors';

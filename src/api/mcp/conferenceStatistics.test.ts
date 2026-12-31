@@ -27,8 +27,8 @@ describe('statisticsQuery', () => {
 	it('selects nested figures and the masked counts', () => {
 		const query = statisticsQuery({ schema, blocks: ['papers', 'dietAndGender'] });
 		expect(query).toContain('paperStats {');
-		expect(query).toContain('byCommittee { abbreviation committeeId count name }');
-		expect(query).toContain('gender { delegationMembers { diverse female male noStatement }');
+		expect(query).toContain('byCommittee { committeeId name abbreviation count }');
+		expect(query).toContain('delegationMembers { male female diverse noStatement }');
 		expect(query).not.toContain('registered');
 	});
 

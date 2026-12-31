@@ -1,4 +1,4 @@
-import { parse, type ExecutionResult } from 'graphql';
+import { parse } from 'graphql';
 import { z } from 'zod';
 import { feedEvents } from './feedEvents';
 
@@ -119,7 +119,7 @@ const scheduleSchema = z.object({
  * The schedule in an answer to `SCHEDULE`, or undefined when the caller may not read the
  * conference. Throws when the API answered with errors.
  */
-export function scheduleOfResult(result: ExecutionResult) {
+export function scheduleOfResult(result: { data?: unknown; errors?: readonly unknown[] }) {
 	if (result.errors?.length) {
 		throw new Error('Reading the schedule for a calendar file failed', { cause: result.errors });
 	}

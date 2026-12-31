@@ -1,10 +1,11 @@
+import { abilities, type ApiContext } from '#api/rumble';
 import { db, schema } from '#api/db/db';
-import { abilityBuilder, type ApiContext } from '#api/rumble';
 import {
 	assertTeamPermission,
 	GUIDE_ROLES,
 	hasTeamPermission,
 	hop,
+	idIn,
 	isSystemAdmin,
 	NOTHING,
 	systemAdmin,
@@ -38,38 +39,42 @@ type PageCondition = (args: {
 }) => ReturnType<typeof editableIn>;
 
 /**
- * A filter on pages built from the conferences the caller writes the guide of: everything for a
- * system admin, undefined (nobody) for an anonymous caller.
+ * A filter on pages built from the conferences the caller writes the guide of, undefined
+ * (nobody) for an anonymous caller. The pages are looked up first: a rule
+ * cannot carry SQL of its own.
  */
-function pageFilter({ args, condition }: { args: RuleArgs; condition: PageCondition }) {
+async function pageFilter({ args, condition }: { args: RuleArgs; condition: PageCondition }) {
 	const ids = guideConferenceIds(args);
-	if (ids === undefined) return undefined;
-	if (ids === 'all') return {};
-	return ids.length === 0
-		? NOTHING
-		: { RAW: (page: typeof schema.guidePage) => condition({ page, conferenceIds: ids }) };
+	// a system admin reads and changes every page anyway
+	if (ids === undefined || ids === 'all') return undefined;
+	if (ids.length === 0) return NOTHING;
+	const pages = await db.query.guidePage.findMany({
+		where: { RAW: (page) => condition({ page, conferenceIds: ids }) },
+		columns: { id: true }
+	});
+	return { id: idIn(pages.map((page) => page.id)) };
 }
 
 export function registerGuidePageAbilities() {
-	abilityBuilder.guidePage.allow(['read', 'update', 'delete']).when(systemAdmin);
-	abilityBuilder.guidePage
+	abilities.guidePage.allow(['read', 'update', 'delete']).when(systemAdmin);
+	abilities.guidePage
 		.allow('read')
 		.when(liveWhere((args) => pageFilter({ args, condition: draftOrPublishedReaches })));
-	abilityBuilder.guidePage
+	abilities.guidePage
 		.allow(['update', 'delete'])
 		.when(liveWhere((args) => pageFilter({ args, condition: editableIn })));
 
 	// A page's versions: whoever reads the page.
-	abilityBuilder.guidePageVersion.allow('read').when(systemAdmin);
-	abilityBuilder.guidePageVersion
+	abilities.guidePageVersion.allow('read').when(systemAdmin);
+	abilities.guidePageVersion
 		.allow('read')
 		.when(
-			liveWhere((args) =>
-				hop(pageFilter({ args, condition: draftOrPublishedReaches }), (page) => ({ page }))
+			liveWhere(async (args) =>
+				hop(await pageFilter({ args, condition: draftOrPublishedReaches }), (page) => ({ page }))
 			)
 		);
 	// Which files a page names is bookkeeping for the cleanup job.
-	abilityBuilder.guidePageFile.allow('read').when(systemAdmin);
+	abilities.guidePageFile.allow('read').when(systemAdmin);
 }
 
 /** Refuses (FORBIDDEN) unless the caller holds `editGuide` in the conference. */

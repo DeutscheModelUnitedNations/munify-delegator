@@ -1,11 +1,11 @@
-import { client, type EmailkindEnum } from '#lib/api/rumbleClient/client';
+import { client, type EmailKindEnum } from '#lib/api/rumbleClient/client';
 import { fetchTeamAccess } from '#lib/api/teamAccess';
 import { canManageEmails } from '#lib/helpers/teamAccess';
 import { logger } from '#lib/logger';
 
 /** Mails of one kind a conference owes and has not sent. */
 export interface OpenEmails {
-	kind: EmailkindEnum;
+	kind: EmailKindEnum;
 	open: number;
 	/** The `send-emails` job sends them on its own. */
 	automatic: boolean;
@@ -20,7 +20,7 @@ export async function fetchOpenEmails({
 	kinds
 }: {
 	conferenceId: string;
-	kinds: readonly EmailkindEnum[];
+	kinds: readonly EmailKindEnum[];
 }): Promise<OpenEmails[]> {
 	if (kinds.length === 0) return [];
 	try {

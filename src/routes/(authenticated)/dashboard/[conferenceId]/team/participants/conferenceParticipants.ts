@@ -43,14 +43,14 @@ export async function fetchConferenceParticipants({
 		participantStatuses,
 		waitingListEntries
 	] = await Promise.all([
-		client.liveQuery.conference({
+		client.subscribe.conference({
 			__args: { id: conferenceId },
 			state: true,
 			startConference: true,
 			endConference: true,
 			postalLostAfterDays: true
 		}),
-		client.liveQuery.delegationMembers({
+		client.subscribe.delegationMembers({
 			__args: throughParticipant,
 			isHeadDelegate: true,
 			assignedCommittee: { name: true },
@@ -65,7 +65,7 @@ export async function fetchConferenceParticipants({
 			},
 			user: participantUser
 		}),
-		client.liveQuery.conferenceSupervisors({
+		client.subscribe.conferenceSupervisors({
 			__args: throughParticipant,
 			plansOwnAttendenceAtConference: true,
 			school: { name: true },
@@ -75,15 +75,15 @@ export async function fetchConferenceParticipants({
 			supervisedSingleParticipants: { assignedRole: { id: true } },
 			user: participantUser
 		}),
-		client.liveQuery.singleParticipants({
+		client.subscribe.singleParticipants({
 			__args: throughParticipant,
 			applied: true,
 			school: { name: true },
 			assignedRole: { name: true, icon: true },
 			user: participantUser
 		}),
-		client.liveQuery.teamMembers({ __args: inConference, role: true, user: participantUser }),
-		client.liveQuery.conferenceParticipants({
+		client.subscribe.teamMembers({ __args: inConference, role: true, user: participantUser }),
+		client.subscribe.conferenceParticipants({
 			__args: {
 				// Only the statuses of the people on this page, who are registered here and are the
 				// rows the table joins them onto.
@@ -102,7 +102,7 @@ export async function fetchConferenceParticipants({
 		}),
 		// whether and since when each person waits, or when they got a seat from the list; people
 		// waiting without any registration are rows of their own
-		client.liveQuery.waitingListEntries({
+		client.subscribe.waitingListEntries({
 			__args: inConference,
 			createdAt: true,
 			assignedAt: true,

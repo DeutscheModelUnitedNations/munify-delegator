@@ -1,4 +1,4 @@
-import type { PaperreviewanonymousasEnum } from '#lib/api/rumbleClient/client';
+import type { PaperReviewAnonymousAsEnum } from '#lib/api/rumbleClient/client';
 import { PAPER_REVIEW_ANONYMOUS_AS, reviewSignature } from '#lib/utils/enumTranslations';
 
 /** The longest name a review can be published under; the API refuses more. */
@@ -7,7 +7,7 @@ export const REVIEW_ANONYMOUS_NAME_MAX = 80;
 /** The reviewer's remembered choice: publish anonymously or not, under which name, the typed one. */
 export interface ReviewAnonymity {
 	anonymous: boolean;
-	as: PaperreviewanonymousasEnum;
+	as: PaperReviewAnonymousAsEnum;
 	/** Used with `as: CUSTOM`. */
 	name: string;
 }
@@ -18,7 +18,7 @@ export const DEFAULT_REVIEW_ANONYMITY: ReviewAnonymity = {
 	name: ''
 };
 
-const isAnonymousAs = (value: unknown): value is PaperreviewanonymousasEnum =>
+const isAnonymousAs = (value: unknown): value is PaperReviewAnonymousAsEnum =>
 	PAPER_REVIEW_ANONYMOUS_AS.some((option) => option === value);
 
 /** The stored choice, or its parts' defaults where storage holds something else. */

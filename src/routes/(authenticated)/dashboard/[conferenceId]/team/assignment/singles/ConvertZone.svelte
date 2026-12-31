@@ -19,18 +19,24 @@
 </script>
 
 <section
-	class="flex max-h-[40%] min-h-24 shrink-0 flex-col gap-2 overflow-y-auto rounded-box border-2 border-dashed p-3 transition-colors
+	class="flex max-h-[25%] min-h-14 shrink-0 flex-col gap-1 overflow-y-auto rounded-box border-2 border-dashed px-3 py-2 transition-colors
 		{highlight ? 'border-primary bg-primary/10' : 'border-base-300'}"
 	aria-label={m.assignmentConvertToDelegation()}
 	data-tour="team.assignmentSingles.convert"
 	use:droppable={{ container: CONVERT_CONTAINER, callbacks: { onDrop } }}
 >
-	<h3 class="font-bold">
+	<h3 class="flex items-center gap-2 font-bold">
 		<i aria-hidden="true" class="ph-duotone ph-user-plus"></i>
 		{m.assignmentConvertToDelegation()}
+		{#if converted.length > 0}
+			<span class="badge badge-ghost badge-sm">{converted.length}</span>
+		{/if}
 	</h3>
-	<p class="text-base-content/60 text-xs">{m.assignmentConvertHint()}</p>
-	<ul class="flex flex-col gap-1">
+	<!-- once people are listed, the title says enough: the pool above keeps the room -->
+	{#if converted.length === 0 || highlight}
+		<p class="text-base-content/60 text-xs">{m.assignmentConvertHint()}</p>
+	{/if}
+	<ul class="flex flex-col">
 		{#each converted as { singleParticipantId, single } (singleParticipantId)}
 			<li class="flex items-center justify-between gap-2 text-sm">
 				{#if single}

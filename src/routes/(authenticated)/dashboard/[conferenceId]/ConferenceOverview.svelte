@@ -24,7 +24,7 @@
 		await Promise.all([
 			getOptionalCurrentUser(),
 			fetchMyParticipation(conferenceId),
-			client.liveQuery.conferences({
+			client.subscribe.conferences({
 				__args: { where: { id: { eq: conferenceId } } },
 				id: true
 			})

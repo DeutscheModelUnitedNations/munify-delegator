@@ -13,7 +13,7 @@ vi.mock('$app/env/private', () => ({
 }));
 vi.mock('#api/db/db', () => ({ db: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
-vi.mock('#api/rumble', () => ({ abilityBuilder: {} }));
+vi.mock('#api/rumble', () => ({ abilities: {} }));
 
 const { NO_CALLER_FACTS } = await import('#api/services/authHelper/callerFacts');
 const { NOTHING } = await import('#api/services/authHelper/rules');

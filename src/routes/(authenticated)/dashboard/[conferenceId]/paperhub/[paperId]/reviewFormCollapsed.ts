@@ -1,4 +1,4 @@
-import type { PaperstatusEnum } from '#lib/api/rumbleClient/client';
+import type { PaperStatusEnum } from '#lib/api/rumbleClient/client';
 
 /**
  * Whether the review form stays folded behind a button that opens it. An accepted paper needs no
@@ -14,7 +14,7 @@ export function reviewFormCollapsed({
 	hasOwnDraft,
 	opened
 }: {
-	currentStatus: PaperstatusEnum;
+	currentStatus: PaperStatusEnum;
 	reviewedHere: boolean;
 	hasOwnDraft: boolean;
 	opened: boolean;

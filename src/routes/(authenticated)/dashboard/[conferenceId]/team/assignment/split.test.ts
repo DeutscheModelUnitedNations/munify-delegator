@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { evenDivisions, initialParts, partsOf, quickSplit, withoutPart } from './split';
+import {
+	evenDivisions,
+	initialParts,
+	intoNewPart,
+	partsOf,
+	quickSplit,
+	withoutPart
+} from './split';
 
 const ids = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -41,5 +48,22 @@ describe('split', () => {
 			[],
 			[{ id: 'a' }, { id: 'c' }]
 		]);
+	});
+
+	it('moves a member dropped on "add part" into a new part', () => {
+		expect(intoNewPart({ partOf: { a: 0, b: 1, c: 1 }, memberId: 'c', count: 2 })).toEqual({
+			partOf: { a: 0, b: 1, c: 2 },
+			count: 3
+		});
+	});
+
+	it('keeps a member already on their own where they are', () => {
+		const partOf = { a: 0, b: 1, c: 1 };
+		expect(intoNewPart({ partOf, memberId: 'a', count: 2 })).toEqual({ partOf, count: 2 });
+	});
+
+	it('ignores an unknown member', () => {
+		const partOf = { a: 0, b: 1 };
+		expect(intoNewPart({ partOf, memberId: 'x', count: 2 })).toEqual({ partOf, count: 2 });
 	});
 });

@@ -1,5 +1,6 @@
 import { decode, encode, Tag } from 'cbor2';
 import type { CertificateJWTPayload } from '#lib/helpers/certificateJwt';
+import { readLetterClaim, type InvitationLetterClaim } from './invitationLetterClaim';
 import { fromScannerSafe, isScannerSafeChar, toScannerSafe } from './scannerSafeText';
 
 /**
@@ -48,6 +49,8 @@ const CLOCK_SKEW_SECONDS = 2 * 60;
  *   and out of committees (`docs/plans/chase-link.md`). Good until the day after the conference
  *   ends, and only while its `cardNumber` is the person's current one: printing a new card raises
  *   it, so a lost card stops counting.
+ * - `invitationLetter`: an invitation letter (for visa applications) the team issued, which
+ *   anybody may check (`/validateInvitationLetter`). It carries what the letter states.
  */
 export type SignedCodeClaims =
 	| {
@@ -75,34 +78,63 @@ export type SignedCodeClaims =
 			expiresAt: number;
 			cardNumber: number;
 	  }
-	| { kind: 'certificate'; issuedAt: number; certificate: CertificateJWTPayload };
+	| { kind: 'certificate'; issuedAt: number; certificate: CertificateJWTPayload }
+	| { kind: 'invitationLetter'; issuedAt: number; letter: InvitationLetterClaim };
 
-export type SignedCodeKind = SignedCodeClaims['kind'];
+type SignedCodeKind = SignedCodeClaims['kind'];
+
+/** The claims of a code that names a participant: everything but the public documents. */
+export type ParticipantClaims = Extract<SignedCodeClaims, { userId: string }>;
+export type ParticipantCodeKind = ParticipantClaims['kind'];
+
+/** Whether the code names a participant, rather than being a document anybody may check. */
+export function namesParticipant(claims: SignedCodeClaims): claims is ParticipantClaims {
+	return 'userId' in claims;
+}
 
 const KIND_LETTERS: Record<SignedCodeKind, string> = {
 	live: 'l',
 	print: 'p',
 	certificate: 'c',
-	nsaCard: 'n'
+	nsaCard: 'n',
+	invitationLetter: 'i'
 };
 
-function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
-	const map = new Map<number | string, unknown>([
-		[CLAIM_KIND, KIND_LETTERS[claims.kind]],
-		[CLAIM_IAT, claims.issuedAt]
-	]);
-	if (claims.kind === 'certificate') {
-		for (const [key, value] of Object.entries(claims.certificate)) {
-			if (value !== undefined) map.set(key, value);
-		}
-		return map;
+type Claim = [number | string, unknown];
+
+const personClaims = (claims: ParticipantClaims): Claim[] => [
+	[CLAIM_SUB, claims.userId],
+	[CLAIM_CONFERENCE, claims.conferenceId]
+];
+
+/** What each kind carries besides its kind and when it was issued. */
+function ownClaims(claims: SignedCodeClaims): Claim[] {
+	switch (claims.kind) {
+		case 'certificate':
+			return Object.entries(claims.certificate).filter(([, value]) => value !== undefined);
+		case 'invitationLetter':
+			return Object.entries(claims.letter);
+		case 'live':
+			return [...personClaims(claims), [CLAIM_EXP, claims.expiresAt]];
+		case 'nsaCard':
+			return [
+				...personClaims(claims),
+				[CLAIM_EXP, claims.expiresAt],
+				[CLAIM_CARD_NUMBER, claims.cardNumber]
+			];
+		case 'print':
+			return claims.areas
+				? [...personClaims(claims), [CLAIM_AREAS, claims.areas]]
+				: personClaims(claims);
 	}
-	map.set(CLAIM_SUB, claims.userId);
-	map.set(CLAIM_CONFERENCE, claims.conferenceId);
-	if (claims.kind === 'live' || claims.kind === 'nsaCard') map.set(CLAIM_EXP, claims.expiresAt);
-	if (claims.kind === 'nsaCard') map.set(CLAIM_CARD_NUMBER, claims.cardNumber);
-	if (claims.kind === 'print' && claims.areas) map.set(CLAIM_AREAS, claims.areas);
-	return map;
+}
+
+function claimsMap(claims: SignedCodeClaims): Map<number | string, unknown> {
+	return new Map<number | string, unknown>([
+		[CLAIM_KIND, KIND_LETTERS[claims.kind]],
+		[CLAIM_IAT, claims.issuedAt],
+		...ownClaims(claims)
+	]);
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
@@ -168,6 +200,10 @@ function readClaims(map: unknown): SignedCodeClaims | null {
 	const issuedAt = map.get(CLAIM_IAT);
 	if (!isTime(issuedAt)) return null;
 	const kind = map.get(CLAIM_KIND);
+	if (kind === KIND_LETTERS.invitationLetter) {
+		const letter = readLetterClaim(map);
+		return letter && { kind: 'invitationLetter', issuedAt, letter };
+	}
 	if (kind !== KIND_LETTERS.certificate) return participantClaims({ map, kind, issuedAt });
 	const certificate = certificateOf(map);
 	return certificate && { kind: 'certificate', issuedAt, certificate };

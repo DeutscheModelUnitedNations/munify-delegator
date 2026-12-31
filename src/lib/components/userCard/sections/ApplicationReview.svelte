@@ -19,7 +19,7 @@
 	let { conferenceId, applicationId, kind }: Props = $props();
 
 	const reviews = $derived(
-		await client.liveQuery.assignmentReviews({
+		await client.subscribe.assignmentReviews({
 			__args: {
 				where:
 					kind === 'delegation'
