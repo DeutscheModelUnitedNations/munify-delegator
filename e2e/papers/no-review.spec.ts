@@ -86,7 +86,7 @@ test.describe('no review', () => {
 		await expect(page.getByText(COMMENT)).toHaveCount(0);
 
 		// Nor through the API: the reason, but no comment, reviewer or masked text
-		const reviews = `query { paper(id: "${papers.duplicate}") { versions { reviews {
+		const reviews = `query { paper(id: "${papers.duplicate}") { versions(limit: 50) { reviews(limit: 50) {
 			noReviewReason reviewer { id } anonymousName maskedComments } } } }`;
 		const read = await gql(page, reviews);
 		const [review] = read.data.paper.versions.flatMap(
@@ -100,7 +100,7 @@ test.describe('no review', () => {
 		});
 		const text = await gql(
 			page,
-			`query { paper(id: "${papers.duplicate}") { versions { reviews { comments } } } }`
+			`query { paper(id: "${papers.duplicate}") { versions(limit: 50) { reviews(limit: 50) { comments } } } }`
 		);
 		expect(text.errors?.length ?? 0).toBeGreaterThan(0);
 		expect(JSON.stringify(text)).not.toContain(COMMENT);

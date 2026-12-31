@@ -39,10 +39,10 @@ const REVIEW_CUSTOM = `mutation ($paperId: ID!, $comments: JSON!, $name: String)
 	createPaperReview(paperId: $paperId, comments: $comments, newStatus: CHANGES_REQUESTED, anonymousAs: CUSTOM, anonymousName: $name) { reviewId }
 }`;
 const HISTORY = `query ($id: ID!) {
-	paper(id: $id) { versions { reviews { id anonymousAs anonymousName reviewer { id givenName familyName } } } }
+	paper(id: $id) { versions(limit: 50) { reviews(limit: 50) { id anonymousAs anonymousName reviewer { id givenName familyName } } } }
 }`;
 const BY_REVIEWER = `query ($id: ID!, $reviewerId: ID!) {
-	paper(id: $id) { versions { reviews(where: { reviewerId: { eq: $reviewerId } }) { id anonymousAs reviewer { id } } } }
+	paper(id: $id) { versions(limit: 50) { reviews(limit: 50, where: { reviewerId: { eq: $reviewerId } }) { id anonymousAs reviewer { id } } } }
 }`;
 
 type History = {

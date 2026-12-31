@@ -97,7 +97,7 @@ test('a confirmed pair carries the old account’s note over to the new one', as
 			page,
 			`query {
 				users(where: { id: { eq: "${E2E_MGMT_TARGET_USER_ID}" } }) {
-					duplicatesAsCandidate(where: { status: { eq: CONFIRMED } }) { user { globalNotes } }
+					duplicatesAsCandidate(limit: 50, where: { status: { eq: CONFIRMED } }) { user { globalNotes } }
 				}
 			}`
 		);

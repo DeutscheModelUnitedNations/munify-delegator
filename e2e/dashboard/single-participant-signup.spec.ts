@@ -60,7 +60,7 @@ test('a single participant can manage role applications and complete their signu
 
 	const res = await page.request.post('/api/graphql', {
 		data: {
-			query: `query { singleParticipants(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${participant.preferred_username}" } } }) { applied appliedForRoles { id } } }`
+			query: `query { singleParticipants(where: { conference: { id: { eq: "${conferenceId}" } }, user: { id: { eq: "${participant.preferred_username}" } } }) { applied appliedForRoles(limit: 50) { id } } }`
 		}
 	});
 	const data = (await res.json())?.data?.singleParticipants?.[0];
