@@ -1,4 +1,5 @@
 import { validated } from '#api/services/argSchemas';
+import { webAddressSchema } from '#lib/schemata/webAddress';
 import {
 	queryField,
 	mutationField,
@@ -128,7 +129,7 @@ mutationField('updateSchool', {
 			description:
 				'An Auslandsschule, whose guaranteed seats are limited by `conference.maxGuaranteedSeatsPerForeignSchool`.'
 		},
-		website: { type: 'String', nullable: true },
+		website: { type: 'String', nullable: true, description: 'An http(s) address.' },
 		contactName: { type: 'PersonName', nullable: true },
 		contactEmail: { type: 'EmailAddress', nullable: true },
 		contactPhone: { type: 'PhoneNumber', nullable: true },
@@ -137,7 +138,7 @@ mutationField('updateSchool', {
 	resolve: async ({ args: sent, context: ctx }) => {
 		const { id, contactPhone, isForeignSchool, ...update } = validated({
 			args: sent,
-			each: { name: schoolRenameSchema }
+			each: { name: schoolRenameSchema, website: webAddressSchema }
 		});
 		await assertCanUpdateSchools({ ctx, ids: [id] });
 		await updateSchool({

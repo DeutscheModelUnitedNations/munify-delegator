@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { webAddressOf } from '#lib/schemata/webAddress';
 	import { m } from '#lib/paraglide/messages';
 	import CalendarPlaceMap from './CalendarPlaceMap.svelte';
 	import type { CalendarPlace } from './calendarTypes';
@@ -35,11 +36,12 @@
 {/snippet}
 
 {#snippet placeLinks(current: CalendarPlace)}
-	{#if current.websiteUrl || current.sitePlanFile}
+	{@const website = webAddressOf(current.websiteUrl)}
+	{#if website || current.sitePlanFile}
 		<div class="flex flex-wrap gap-2">
-			{#if current.websiteUrl}
+			{#if website}
 				<a
-					href={current.websiteUrl}
+					href={website}
 					target="_blank"
 					rel="external noopener noreferrer"
 					class="btn btn-outline btn-sm gap-1.5"

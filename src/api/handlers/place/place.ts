@@ -8,6 +8,7 @@ import {
 } from './placePermissions';
 import { createPlace, deletePlace, updatePlace } from './placeService';
 import { latitudeSchema, longitudeSchema } from './placeRules';
+import { webAddressSchema } from '#lib/schemata/webAddress';
 import { mcpTool } from '#api/mcp/mcpTool';
 
 registerPlaceAbilities();
@@ -22,7 +23,7 @@ const placeDetailArgs = {
 	longitude: { type: 'Float', nullable: true, description: 'Degrees, -180 to 180.' },
 	directions: { type: 'String', nullable: true },
 	info: { type: 'String', nullable: true },
-	websiteUrl: { type: 'String', nullable: true },
+	websiteUrl: { type: 'String', nullable: true, description: 'An http(s) address.' },
 	sitePlanFileId: {
 		type: 'ID',
 		nullable: true,
@@ -31,7 +32,11 @@ const placeDetailArgs = {
 	}
 } as const;
 
-const coordinateSchemas = { latitude: latitudeSchema, longitude: longitudeSchema };
+const detailSchemas = {
+	latitude: latitudeSchema,
+	longitude: longitudeSchema,
+	websiteUrl: webAddressSchema
+};
 
 mutationField('createPlace', {
 	description:
@@ -39,7 +44,7 @@ mutationField('createPlace', {
 	type: PlaceRef,
 	args: { conferenceId: 'ID', name: 'String', ...placeDetailArgs },
 	resolve: async ({ args: sent, context: ctx }) => {
-		const { conferenceId, name, ...details } = validated({ args: sent, each: coordinateSchemas });
+		const { conferenceId, name, ...details } = validated({ args: sent, each: detailSchemas });
 		await assertCanCreatePlace({
 			ctx,
 			conferenceId,
@@ -62,7 +67,7 @@ mutationField('updatePlace', {
 	type: PlaceRef,
 	args: { id: 'ID', name: { type: 'String', nullable: true }, ...placeDetailArgs },
 	resolve: async ({ args: sent, context: ctx }) => {
-		const { id, name, ...details } = validated({ args: sent, each: coordinateSchemas });
+		const { id, name, ...details } = validated({ args: sent, each: detailSchemas });
 		await assertCanUpdatePlace({ ctx, id, sitePlanFileId: details.sitePlanFileId });
 		await updatePlace({ id, name, details });
 

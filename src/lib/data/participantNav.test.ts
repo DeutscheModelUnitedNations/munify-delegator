@@ -124,6 +124,14 @@ describe('participantNavSections', () => {
 		expect(withoutExternal).toEqual([['conference', ['messages', 'calendar', 'seats']]]);
 	});
 
+	test('a stored link that is no web address is not offered', () => {
+		const withScript = layout({
+			phase: 'early',
+			ctx: { ...everything, linkToPreparationGuide: 'javascript:alert(1)' }
+		});
+		expect(withScript).toEqual([['conference', ['messages', 'calendar', 'seats']]]);
+	});
+
 	test('prepared: the guide inside the app once it is open', () => {
 		const ctx = participantNavContext({ phase: 'prepared', ctx: everything });
 		const sections = participantNavSections({ phase: 'prepared', ctx });

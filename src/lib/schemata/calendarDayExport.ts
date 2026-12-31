@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { webAddressFieldSchema } from '#lib/schemata/webAddress';
 import { allColors } from '#lib/components/calendar/calendarColors';
 
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -10,7 +11,7 @@ const placeSchema = z.object({
 	longitude: z.number().nullable(),
 	directions: z.string().nullable(),
 	info: z.string().nullable(),
-	websiteUrl: z.string().nullable()
+	websiteUrl: webAddressFieldSchema.nullable()
 });
 
 const entrySchema = z

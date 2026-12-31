@@ -1,19 +1,19 @@
 import { isConferenceLanguage } from '#lib/helpers/conferenceLanguage';
-import valiator from 'validator';
 import { z } from 'zod';
 import { m } from '#lib/paraglide/messages';
 import { conferenceDatesProblem } from '#lib/helpers/conferenceDates';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
 import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
+import { webAddressFieldSchema } from '#lib/schemata/webAddress';
 
 export const conferenceSettingsFormSchema = z
 	.object({
 		title: z.string().min(3, {
 			message: m.atLeastXChars({ amount: 3 })
 		}),
-		linkToPreparationGuide: z.string().nullish(),
-		linkToTeamWiki: z.string().nullish(),
-		linkToServicesPage: z.string().nullish(),
+		linkToPreparationGuide: webAddressFieldSchema.nullish(),
+		linkToTeamWiki: webAddressFieldSchema.nullish(),
+		linkToServicesPage: webAddressFieldSchema.nullish(),
 		isOpenPaperSubmission: z.boolean().default(false),
 		/** Which papers delegates may start, by the kind of role (`#lib/helpers/paperTypes`). */
 		nsaIntroductionPapers: z.boolean().default(false),
@@ -42,12 +42,7 @@ export const conferenceSettingsFormSchema = z
 			})
 			.optional(),
 		language: z.string().refine(isConferenceLanguage),
-		website: z
-			.string()
-			.refine((s) => valiator.isURL(s, { protocols: ['http', 'https'] }), {
-				message: m.pleaseEnterAValidWebsite()
-			})
-			.optional(),
+		website: webAddressFieldSchema.optional(),
 		/** The images: a picked `File` replaces the stored one, `null` removes it. */
 		image: z
 			.instanceof(File)

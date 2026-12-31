@@ -1,3 +1,4 @@
+import { webAddressOf } from '#lib/schemata/webAddress';
 import { resolve } from '$app/paths';
 import type { AdministrativeStatus } from '#lib/helpers/administrativeStatus';
 import type { ResolvedPathname } from '$app/types';
@@ -145,9 +146,9 @@ const dashboardLinks: DashboardLink[] = [
 				? resolve('/(authenticated)/dashboard/[conferenceId]/guide', {
 						conferenceId: ctx.conferenceId
 					})
-				: { externalUrl: ctx.linkToPreparationGuide ?? '' },
+				: { externalUrl: webAddressOf(ctx.linkToPreparationGuide) ?? '' },
 		showFor: ['delegation', 'singleParticipant', 'supervisor'],
-		isVisible: (ctx) => !!ctx.guideOpen || !!ctx.linkToPreparationGuide,
+		isVisible: (ctx) => !!ctx.guideOpen || !!webAddressOf(ctx.linkToPreparationGuide),
 		isDisabled: () => false
 	},
 	{
@@ -168,15 +169,16 @@ const dashboardLinks: DashboardLink[] = [
 		icon: 'file-plus',
 		getTitle: () => m.paperInbox(),
 		getDescription: () => m.paperInboxDescription(),
-		getHref: (ctx) => ({
-			externalUrl:
-				ctx.user && ctx.linkToPaperInbox
-					? generatePaperInboxLinkWithParams({ baseLink: ctx.linkToPaperInbox, user: ctx.user })
-					: ''
-		}),
+		getHref: (ctx) => {
+			const baseLink = webAddressOf(ctx.linkToPaperInbox);
+			return {
+				externalUrl:
+					ctx.user && baseLink ? generatePaperInboxLinkWithParams({ baseLink, user: ctx.user }) : ''
+			};
+		},
 		external: true,
 		showFor: ['delegation', 'singleParticipant'],
-		isVisible: (ctx) => !!ctx.linkToPaperInbox && !!ctx.user,
+		isVisible: (ctx) => !!webAddressOf(ctx.linkToPaperInbox) && !!ctx.user,
 		isDisabled: () => false
 	},
 	{

@@ -1,3 +1,4 @@
+import { webAddressOf } from '#lib/schemata/webAddress';
 import type { Component } from 'svelte';
 import { m } from '#lib/paraglide/messages';
 import type { DashboardHref } from '#lib/data/dashboardLinks';
@@ -75,6 +76,7 @@ function externalLink({
 	url: string | null | undefined;
 	link: Pick<TeamDashboardLink, 'id' | 'icon' | 'getTitle' | 'getDescription'>;
 }): TeamDashboardLink | undefined {
-	if (!url) return undefined;
-	return { ...link, getHref: () => ({ externalUrl: url }), external: true };
+	const externalUrl = webAddressOf(url);
+	if (!externalUrl) return undefined;
+	return { ...link, getHref: () => ({ externalUrl }), external: true };
 }

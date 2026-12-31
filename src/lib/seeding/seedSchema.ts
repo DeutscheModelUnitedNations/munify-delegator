@@ -26,7 +26,7 @@ export const ConferenceSeedingSchema = z.object({
 			title: z.string(),
 			longTitle: z.string(),
 			location: z.string(),
-			website: z.string().url(),
+			website: z.url({ protocol: /^https?$/ }),
 			language: z.string(),
 			// ISO 8601 strings rather than `z.coerce.date()`: this is what the seeding
 			// files actually contain, and unlike a bare date it can be expressed in the

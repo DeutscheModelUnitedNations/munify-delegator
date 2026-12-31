@@ -111,3 +111,19 @@ describe('documentLayoutArgsSchema', () => {
 		expect(parsed.success).toBe(false);
 	});
 });
+
+describe('the links of a conference', () => {
+	const links = [
+		'website',
+		'linkToPreparationGuide',
+		'linkToTeamWiki',
+		'linkToServicesPage',
+		'linkToPaperInbox'
+	] as const;
+
+	it.each(links)('%s takes web addresses only', (link) => {
+		const schema = conferenceSettingSchemas[link];
+		expect(schema.parse('https://example.org/a')).toBe('https://example.org/a');
+		expect(schema.safeParse('javascript:alert(document.cookie)').success).toBe(false);
+	});
+});

@@ -967,3 +967,14 @@ test('a reviewer edits a paper’s text but never its status', async ({ page }) 
 		/only be accepted or sent back through a review/
 	);
 });
+
+test('a conference links to web addresses only', async ({ page }) => {
+	await loginAs(page, fixedTestUser(E2E_MGMT_ADMIN_ID));
+	// Every participant's dashboard links them: a script there would run in the reader's session.
+	const refused = await gql(
+		page,
+		`mutation ($id: ID!) { updateConference(id: $id, linkToTeamWiki: "javascript:alert(1)") { id } }`,
+		{ id: E2E_CONFERENCE_ID }
+	);
+	expectRefused(refused, /valid website/i);
+});
