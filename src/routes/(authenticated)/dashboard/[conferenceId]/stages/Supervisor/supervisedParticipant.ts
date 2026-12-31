@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client, type AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
 
 /** What a supervisor sees of a participant they supervise: contact details and paperwork status. */
@@ -9,6 +10,7 @@ export const supervisedUserSelection = {
 	email: true,
 	birthday: true,
 	conferenceParticipants: {
+		__args: { limit: LIST_LIMITS.conferencesOfPerson },
 		termsAndConditions: true,
 		guardianConsent: true,
 		mediaConsent: true,

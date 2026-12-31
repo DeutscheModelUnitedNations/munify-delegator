@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
@@ -22,7 +23,11 @@
 					user: {
 						givenName: true,
 						familyName: true,
-						conferenceParticipants: { didAttend: true, conference: { id: true } }
+						conferenceParticipants: {
+							__args: { limit: LIST_LIMITS.conferencesOfPerson },
+							didAttend: true,
+							conference: { id: true }
+						}
 					},
 					delegation: { assignedRole: { id: true } }
 				},
@@ -30,7 +35,11 @@
 					user: {
 						givenName: true,
 						familyName: true,
-						conferenceParticipants: { didAttend: true, conference: { id: true } }
+						conferenceParticipants: {
+							__args: { limit: LIST_LIMITS.conferencesOfPerson },
+							didAttend: true,
+							conference: { id: true }
+						}
 					},
 					assignedRole: { id: true }
 				}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import SeatsTableSection from '../SeatsTableSection.svelte';
 	import SeatsIconHeader from '../SeatsIconHeader.svelte';
@@ -34,11 +35,13 @@
 					where: {
 						conferenceId: { eq: conferenceId },
 						assignedRole: { kind: { eq: 'NON_STATE_ACTOR' } }
-					}
+					},
+					limit: LIST_LIMITS.seatedDelegations
 				},
 				id: true,
 				assignedRoleId: true,
 				members: {
+					__args: { limit: LIST_LIMITS.delegationMembers },
 					id: true,
 					isHeadDelegate: true,
 					school: { name: true },

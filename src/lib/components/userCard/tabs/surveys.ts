@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** The conference's visible surveys and how this person answered them. */
@@ -13,7 +14,13 @@ export async function fetchSurveys({
 			__args: { where: { conferenceId: { eq: conferenceId }, hidden: { eq: false } } },
 			id: true,
 			title: true,
-			options: { id: true, title: true, countSurveyAnswers: true, upperLimit: true }
+			options: {
+				__args: { limit: LIST_LIMITS.surveyOptions },
+				id: true,
+				title: true,
+				countSurveyAnswers: true,
+				upperLimit: true
+			}
 		}),
 		client.subscribe.surveyAnswers({
 			__args: {

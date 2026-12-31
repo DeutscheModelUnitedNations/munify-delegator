@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { client, type PaperStatusEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -45,6 +46,7 @@
 			__args: { id: paperId },
 			id: true,
 			versions: {
+				__args: { limit: LIST_LIMITS.paperVersions },
 				id: true,
 				version: true,
 				content: true,
@@ -54,6 +56,7 @@
 				// none outside the paper team, which reads only `editedByTeam`
 				editedBy: { givenName: true, familyName: true },
 				reviews: {
+					__args: { limit: LIST_LIMITS.versionReviews },
 					id: true,
 					createdAt: true,
 					statusBefore: true,
@@ -70,7 +73,9 @@
 		return client.subscribe.paper({
 			__args: { id: paperId },
 			versions: {
+				__args: { limit: LIST_LIMITS.paperVersions },
 				reviews: {
+					__args: { limit: LIST_LIMITS.versionReviews },
 					comments: true,
 					anonymousAs: true,
 					anonymousName: true,

@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { roleSeats } from '#lib/helpers/conferenceRole';
 import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -11,11 +12,12 @@ export function fetchConferenceSeats(conferenceId: string) {
 		longTitle: true,
 		state: true,
 		committees: {
+			__args: { limit: LIST_LIMITS.committees },
 			abbreviation: true,
 			name: true,
 			numOfSeatsPerDelegation: true,
-			roles: { id: true },
-			agendaItems: { title: true, teaserText: true }
+			roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true },
+			agendaItems: { __args: { limit: LIST_LIMITS.agendaItems }, title: true, teaserText: true }
 		},
 		roles: {
 			kind: true,

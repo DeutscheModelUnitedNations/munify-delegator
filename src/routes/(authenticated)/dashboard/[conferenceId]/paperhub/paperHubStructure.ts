@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /**
@@ -13,7 +14,10 @@ export function fetchPaperHubCommittees(conferenceId: string) {
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 		name: true,
 		abbreviation: true,
-		agendaItems: { __args: { orderBy: { createdAt: 'asc' } }, title: true }
+		agendaItems: {
+			__args: { orderBy: { createdAt: 'asc' }, limit: LIST_LIMITS.agendaItems },
+			title: true
+		}
 	});
 }
 

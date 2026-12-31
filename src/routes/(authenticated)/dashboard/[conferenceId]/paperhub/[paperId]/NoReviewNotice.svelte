@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { resolve } from '$app/paths';
 	import { client, type PaperTypeEnum } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -20,7 +21,9 @@
 		await client.subscribe.paper({
 			__args: { id: paperId },
 			versions: {
+				__args: { limit: LIST_LIMITS.paperVersions },
 				reviews: {
+					__args: { limit: LIST_LIMITS.versionReviews },
 					createdAt: true,
 					statusAfter: true,
 					noReviewReason: true,

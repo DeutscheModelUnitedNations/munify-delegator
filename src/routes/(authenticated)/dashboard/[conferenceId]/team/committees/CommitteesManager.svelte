@@ -5,6 +5,7 @@
 	committee (`?committee=`) and an agenda item to open (`?item=`), so links can point at either.
 -->
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { queryParameters } from 'sveltekit-search-params';
 	import { client } from '#lib/api/rumbleClient/client';
 	import {
@@ -33,15 +34,17 @@
 			client.subscribe.committees({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
-					orderBy: { createdAt: 'asc' }
+					orderBy: { createdAt: 'asc' },
+					limit: LIST_LIMITS.committees
 				},
 				createdAt: true,
 				name: true,
 				abbreviation: true,
 				numOfSeatsPerDelegation: true,
 				resolutionHeadline: true,
-				roles: { id: true },
+				roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true },
 				agendaItems: {
+					__args: { limit: LIST_LIMITS.agendaItems },
 					title: true,
 					teaserText: true,
 					discussionPoints: true

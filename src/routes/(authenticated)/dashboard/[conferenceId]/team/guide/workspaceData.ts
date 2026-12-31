@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { errorToastMessage } from '#lib/utils/toast';
 import { client } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
@@ -29,7 +30,7 @@ export function fetchWorkspaceCommittees(conferenceId: string) {
 		__args: { where: { conferenceId: { eq: conferenceId } }, orderBy: { createdAt: 'asc' } },
 		name: true,
 		abbreviation: true,
-		agendaItems: { title: true, createdAt: true }
+		agendaItems: { __args: { limit: LIST_LIMITS.agendaItems }, title: true, createdAt: true }
 	});
 }
 

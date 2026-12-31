@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { errorToastMessage, markErrorShown } from '#lib/utils/toast';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages';
@@ -139,15 +140,19 @@
 			}),
 			client.subscribe.paper({
 				__args: { id: paperId },
-				versions: { reviews: { createdAt: true } },
+				versions: {
+					__args: { limit: LIST_LIMITS.paperVersions },
+					reviews: { __args: { limit: LIST_LIMITS.versionReviews }, createdAt: true }
+				},
 				// the papers a duplicate can name as the one that counts instead
 				delegation: {
 					papers: {
+						__args: { limit: LIST_LIMITS.papersOfDelegation },
 						type: true,
 						status: true,
 						agendaItem: { title: true },
 						firstSubmittedAt: true,
-						versions: { version: true }
+						versions: { __args: { limit: LIST_LIMITS.paperVersions }, version: true }
 					}
 				}
 			})

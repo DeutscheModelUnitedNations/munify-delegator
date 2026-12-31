@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import Flag from '#lib/components/Flag.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
@@ -31,9 +32,10 @@
 			client.subscribe.conference({
 				__args: { id: conferenceId },
 				committees: {
+					__args: { limit: LIST_LIMITS.committees },
 					abbreviation: true,
 					numOfSeatsPerDelegation: true,
-					roles: { id: true }
+					roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true }
 				}
 			})
 		])

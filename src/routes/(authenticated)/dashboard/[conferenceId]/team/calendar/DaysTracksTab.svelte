@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import NoCalendarDays from './NoCalendarDays.svelte';
 	import ConfirmDeleteModal from '#lib/components/ConfirmDeleteModal.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -18,25 +19,27 @@
 			client.subscribe.calendarDays({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
-					orderBy: { date: 'asc' }
+					orderBy: { date: 'asc' },
+					limit: LIST_LIMITS.calendarDays
 				},
 				id: true,
 				name: true,
 				date: true,
-				tracks: { id: true },
+				tracks: { __args: { limit: LIST_LIMITS.calendarTracks }, id: true },
 				entries: { id: true }
 			}),
 			client.subscribe.calendarTracks({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
-					orderBy: { sortOrder: 'asc' }
+					orderBy: { sortOrder: 'asc' },
+					limit: 100
 				},
 				id: true,
 				name: true,
 				description: true,
 				sortOrder: true,
-				committees: { id: true },
-				conferenceRoles: { id: true },
+				committees: { __args: { limit: LIST_LIMITS.trackSeats }, id: true },
+				conferenceRoles: { __args: { limit: LIST_LIMITS.trackSeats }, id: true },
 				entries: { id: true, calendarDayId: true }
 			})
 		])

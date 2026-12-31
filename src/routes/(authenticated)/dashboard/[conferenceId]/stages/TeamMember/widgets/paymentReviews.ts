@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /**
@@ -11,10 +12,21 @@ export function fetchPaymentsInReview(conferenceId: string) {
 			where: {
 				conference: { id: { eq: conferenceId } },
 				paymentFor: { participant: { paymentStatus: { eq: 'NEEDS_HUMAN_REVIEW' } } }
-			}
+			},
+			limit: 500
 		},
 		amount: true,
-		paymentFor: { conferenceParticipantId: true, participant: { paymentStatus: true } },
-		bankTransfers: { externalId: true, amount: true, bookedAt: true, result: true }
+		paymentFor: {
+			__args: { limit: LIST_LIMITS.paymentCovers },
+			conferenceParticipantId: true,
+			participant: { paymentStatus: true }
+		},
+		bankTransfers: {
+			__args: { limit: LIST_LIMITS.bankTransfers },
+			externalId: true,
+			amount: true,
+			bookedAt: true,
+			result: true
+		}
 	});
 }

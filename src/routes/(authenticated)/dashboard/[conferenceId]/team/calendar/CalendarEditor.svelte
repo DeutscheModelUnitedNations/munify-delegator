@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import NoCalendarDays from './NoCalendarDays.svelte';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { formatClockMinutes } from '#lib/helpers/formatClock';
@@ -36,13 +37,21 @@
 		await client.subscribe.calendarDays({
 			__args: {
 				where: { conferenceId: { eq: conferenceId } },
-				orderBy: { date: 'asc' }
+				orderBy: { date: 'asc' },
+				limit: LIST_LIMITS.calendarDays
 			},
 			id: true,
 			name: true,
 			date: true,
-			tracks: { id: true, name: true, description: true, sortOrder: true },
+			tracks: {
+				__args: { limit: LIST_LIMITS.calendarTracks },
+				id: true,
+				name: true,
+				description: true,
+				sortOrder: true
+			},
 			entries: {
+				__args: { limit: LIST_LIMITS.calendarEntries },
 				id: true,
 				name: true,
 				startTime: true,
@@ -50,9 +59,9 @@
 				icon: true,
 				color: true,
 				room: true,
-				tracks: { id: true },
+				tracks: { __args: { limit: LIST_LIMITS.calendarTracks }, id: true },
 				place: { name: true },
-				surveyOptions: { title: true }
+				surveyOptions: { __args: { limit: LIST_LIMITS.entrySurveyOptions }, title: true }
 			}
 		})
 	);

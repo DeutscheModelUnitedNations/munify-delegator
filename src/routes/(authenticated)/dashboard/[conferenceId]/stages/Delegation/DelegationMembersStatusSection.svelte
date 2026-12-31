@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import DelegationStatusTableWrapper from '#lib/components/delegationStatusTable/Wrapper.svelte';
 	import DelegationStatusTableEntry from '#lib/components/delegationStatusTable/Entry.svelte';
 	import DashboardSection from '#lib/components/dashboard/DashboardSection.svelte';
@@ -31,7 +32,7 @@
 					// Only this conference's row: the caller may read a person's rows elsewhere (their own
 					// left over after a withdrawal) without reading that conference
 					conferenceParticipants: {
-						__args: { where: { conferenceId: { eq: conferenceId } } },
+						__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.own },
 						termsAndConditions: true,
 						guardianConsent: true,
 						mediaConsent: true,

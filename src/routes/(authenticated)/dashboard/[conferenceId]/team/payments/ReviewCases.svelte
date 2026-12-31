@@ -5,6 +5,7 @@
 	case leaves the list.
 -->
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
@@ -25,16 +26,19 @@
 						conference: { id: { eq: conferenceId } },
 						paymentFor: { participant: { paymentStatus: { eq: 'NEEDS_HUMAN_REVIEW' } } }
 					},
-					orderBy: { createdAt: 'asc' }
+					orderBy: { createdAt: 'asc' },
+					limit: 500
 				},
 				amount: true,
 				recievedAt: true,
 				payerParticipantId: true,
 				paymentFor: {
+					__args: { limit: LIST_LIMITS.paymentCovers },
 					conferenceParticipantId: true,
 					participant: { paymentStatus: true }
 				},
 				bankTransfers: {
+					__args: { limit: LIST_LIMITS.bankTransfers },
 					externalId: true,
 					amount: true,
 					bookedAt: true,
@@ -71,7 +75,7 @@
 					givenName: true,
 					familyName: true,
 					conferenceParticipants: {
-						__args: { where: { conferenceId: { eq: conferenceId } } },
+						__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.own },
 						id: true
 					}
 				})

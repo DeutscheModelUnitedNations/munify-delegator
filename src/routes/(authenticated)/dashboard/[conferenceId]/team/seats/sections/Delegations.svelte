@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import SeatsTableSection from '../SeatsTableSection.svelte';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -35,18 +36,24 @@
 				},
 				id: true,
 				nation: { alpha2Code: true, alpha3Code: true },
-				committees: { id: true, numOfSeatsPerDelegation: true }
+				committees: {
+					__args: { limit: LIST_LIMITS.roleCommittees },
+					id: true,
+					numOfSeatsPerDelegation: true
+				}
 			}),
 			client.subscribe.delegations({
 				__args: {
 					where: {
 						conferenceId: { eq: conferenceId },
 						assignedRole: { kind: { eq: 'NATION' } }
-					}
+					},
+					limit: LIST_LIMITS.seatedDelegations
 				},
 				id: true,
 				assignedRoleId: true,
 				members: {
+					__args: { limit: LIST_LIMITS.delegationMembers },
 					id: true,
 					isHeadDelegate: true,
 					school: { name: true },

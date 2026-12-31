@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
 	import { m } from '#lib/paraglide/messages';
@@ -29,7 +30,8 @@
 			client.subscribe.conference({ __args: { id: conferenceId }, postalLostAfterDays: true }),
 			client.subscribe.conferenceSupervisors({
 				__args: {
-					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
+					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } },
+					limit: LIST_LIMITS.own
 				},
 				supervisedDelegationMembers: studentSelection,
 				supervisedSingleParticipants: studentSelection

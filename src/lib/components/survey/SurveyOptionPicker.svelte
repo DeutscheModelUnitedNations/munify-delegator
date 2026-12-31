@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { slide } from 'svelte/transition';
@@ -35,7 +36,7 @@
 			},
 			id: true,
 			title: true,
-			options: { id: true, title: true }
+			options: { __args: { limit: LIST_LIMITS.surveyOptions }, id: true, title: true }
 		})
 	);
 

@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { submittedPapersOf } from './tabs/papers';
 
@@ -74,7 +75,7 @@ export async function fetchUserCardRoles({
 			assignedRole: { id: true, name: true, icon: true }
 		}),
 		client.subscribe.conferenceSupervisors({
-			__args: registrationOfUser,
+			__args: { ...registrationOfUser, limit: LIST_LIMITS.own },
 			id: true,
 			supervisedDelegationMembers: {
 				id: true,

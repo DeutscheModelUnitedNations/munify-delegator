@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { guideDocumentToMarkdown } from '#api/handlers/guidePage/guideMarkdown';
 import { parseReviewDocument } from '#api/handlers/paperReview/reviewNameMask';
 import type { AppLinks } from './appLinks';
@@ -16,9 +17,9 @@ query McpPaperReviews($paperId: ID!) {
 	paper(id: $paperId) {
 		id type status agendaItemId
 		delegation { id assignedRole { kind name nation { alpha3Code } } }
-		versions {
+		versions(limit: ${LIST_LIMITS.paperVersions}) {
 			version status createdAt
-			reviews {
+			reviews(limit: ${LIST_LIMITS.versionReviews}) {
 				id createdAt reviewerId statusBefore statusAfter noReviewReason duplicateOfPaperId anonymousAs
 				maskedComments
 			}

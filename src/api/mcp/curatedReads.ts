@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import type { AppLinks } from './appLinks';
 import { ADMINISTRATIVE_STATUSES } from '#lib/helpers/administrativeStatus';
 import { roleSeats } from '#lib/helpers/conferenceRole';
@@ -372,24 +373,29 @@ query McpAssignment($conferenceId: ID!) {
 	conference(id: $conferenceId) {
 		state assignmentReleased maxCollectiveGroupSize maxGuaranteedSeatsPerForeignSchool
 	}
-	committees(where: { conferenceId: { eq: $conferenceId } }) {
-		id abbreviation numOfSeatsPerDelegation roles { id }
+	committees(where: { conferenceId: { eq: $conferenceId } }, limit: ${LIST_LIMITS.committees}) {
+		id abbreviation numOfSeatsPerDelegation
+		roles(limit: ${LIST_LIMITS.committeeRoles}) { id }
 	}
 	conferenceRoles(where: { conferenceId: { eq: $conferenceId } }) {
 		id kind name abbreviation nationAlpha3Code seatAmount
 	}
 	delegations(where: { conferenceId: { eq: $conferenceId }, applied: { eq: true } }) {
 		id memberCount assignedRoleId
-		appliedForRoles { roleId rank }
+		appliedForRoles(limit: ${LIST_LIMITS.appliedForRoles}) { roleId rank }
 		assignmentReview { evaluation flagged disqualified required }
 	}
 	singleParticipants(where: { conference: { id: { eq: $conferenceId } }, applied: { eq: true } }) {
 		id assignedRoleId
-		appliedForRoles { id }
+		appliedForRoles(limit: ${LIST_LIMITS.appliedForRoles}) { id }
 		assignmentReview { evaluation flagged disqualified required }
 	}
-	assignmentUnits(where: { conferenceId: { eq: $conferenceId } }) {
-		id roleId sourceDelegationId sourceSingleParticipantId members { delegationMemberId }
+	assignmentUnits(
+		where: { conferenceId: { eq: $conferenceId } }
+		limit: ${LIST_LIMITS.seatedDelegations}
+	) {
+		id roleId sourceDelegationId sourceSingleParticipantId
+		members(limit: ${LIST_LIMITS.delegationMembers}) { delegationMemberId }
 	}
 	assignmentSingleRoles(where: { singleParticipant: { conference: { id: { eq: $conferenceId } } } }) {
 		roleId singleParticipantId

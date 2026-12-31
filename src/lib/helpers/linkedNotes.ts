@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { m } from '#lib/paraglide/messages';
 
 type Nullable<T> = T | null | undefined;
@@ -24,10 +25,13 @@ const accountFields = { givenName: true, familyName: true, globalNotes: true } a
 /** The selection that brings a person's confirmed linked accounts along. */
 export const confirmedLinkedAccounts = {
 	duplicatesAsUser: {
-		__args: { where: { status: { eq: 'CONFIRMED' } } },
+		__args: { where: { status: { eq: 'CONFIRMED' } }, limit: LIST_LIMITS.duplicates },
 		candidate: accountFields
 	},
-	duplicatesAsCandidate: { __args: { where: { status: { eq: 'CONFIRMED' } } }, user: accountFields }
+	duplicatesAsCandidate: {
+		__args: { where: { status: { eq: 'CONFIRMED' } }, limit: LIST_LIMITS.duplicates },
+		user: accountFields
+	}
 } as const;
 
 /** The notes on the accounts confirmed to be the same person, with whose account carries them. */

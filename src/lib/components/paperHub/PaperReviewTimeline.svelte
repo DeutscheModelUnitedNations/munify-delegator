@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { groupPapersByCommittee } from '#lib/helpers/papersByCommittee';
@@ -21,9 +22,15 @@
 			__args: { conferenceId },
 			agendaItem: { id: true, committee: { id: true, abbreviation: true } },
 			versions: {
+				__args: { limit: LIST_LIMITS.paperVersions },
 				createdAt: true,
 				status: true,
-				reviews: { createdAt: true, statusBefore: true, statusAfter: true }
+				reviews: {
+					__args: { limit: LIST_LIMITS.versionReviews },
+					createdAt: true,
+					statusBefore: true,
+					statusAfter: true
+				}
 			}
 		})
 	);

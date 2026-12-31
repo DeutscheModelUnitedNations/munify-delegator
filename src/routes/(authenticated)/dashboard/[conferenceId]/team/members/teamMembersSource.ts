@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { createServerSource } from '#lib/components/dataGrid/serverSource';
 import { toTeamMemberRow, type TeamMemberRow } from './teamMemberRows';
@@ -28,7 +29,12 @@ async function rowsFor(ids: string[]): Promise<() => TeamMemberRow[]> {
 			gender: true,
 			foodPreference: true
 		},
-		functions: { kind: true, committeeId: true, roleId: true }
+		functions: {
+			__args: { limit: LIST_LIMITS.details },
+			kind: true,
+			committeeId: true,
+			roleId: true
+		}
 	});
 	return () => {
 		const byId = new Map(
@@ -53,7 +59,7 @@ async function memberChanges(conferenceId: string): Promise<() => string> {
 			where: { conferenceId: { eq: conferenceId } },
 			orderBy: { createdAt: 'desc', id: 'desc' }
 		},
-		functions: { kind: true }
+		functions: { __args: { limit: LIST_LIMITS.details }, kind: true }
 	});
 	// how many, and the newest: any row added or removed changes one of them; a function given or
 	// taken away changes the list of function ids

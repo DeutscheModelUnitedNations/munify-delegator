@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Modal from '#lib/components/Modal.svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -31,10 +32,10 @@
 	const committees = $derived(
 		open
 			? await client.subscribe.committees({
-					__args: { where: { conferenceId: { eq: conferenceId } } },
+					__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.committees },
 					id: true,
 					abbreviation: true,
-					roles: { id: true }
+					roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true }
 				})
 			: []
 	);

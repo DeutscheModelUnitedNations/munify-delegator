@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 
@@ -8,7 +9,7 @@ const paymentStatus = { participant: { paymentStatus: true } } as const;
 
 const studentSelection = {
 	id: true,
-	supervisors: { id: true },
+	supervisors: { __args: { limit: LIST_LIMITS.supervisors }, id: true },
 	user: payableUser,
 	...paymentStatus
 } as const;
@@ -33,13 +34,15 @@ export async function fetchPayablePeople(conferenceId: string) {
 			}),
 			client.subscribe.delegationMembers({
 				__args: {
-					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } }
+					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } },
+					limit: LIST_LIMITS.own
 				},
 				delegation: { members: { id: true, user: payableUser, ...paymentStatus } }
 			}),
 			client.subscribe.conferenceSupervisors({
 				__args: {
-					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } }
+					where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: user.sub } } },
+					limit: LIST_LIMITS.own
 				},
 				id: true,
 				plansOwnAttendenceAtConference: true,
@@ -55,13 +58,15 @@ export async function fetchPayablePeople(conferenceId: string) {
 							{ supervisedDelegationMembers: sharesAParticipant },
 							{ supervisedSingleParticipants: sharesAParticipant }
 						]
-					}
+					},
+					// the co-supervisors of one's own students
+					limit: LIST_LIMITS.committees
 				},
 				id: true,
 				plansOwnAttendenceAtConference: true,
 				user: payableUser,
-				supervisedDelegationMembers: { id: true },
-				supervisedSingleParticipants: { id: true }
+				supervisedDelegationMembers: { __args: { limit: LIST_LIMITS.supervised }, id: true },
+				supervisedSingleParticipants: { __args: { limit: LIST_LIMITS.supervised }, id: true }
 			})
 		]);
 	return { user, myStatuses, myMemberships, mySupervisorRegistrations, supervisorsSharingAStudent };

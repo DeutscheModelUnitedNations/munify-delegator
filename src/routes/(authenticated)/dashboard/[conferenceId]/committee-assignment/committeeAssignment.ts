@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** The caller's delegation membership plus the committees they could be assigned to. */
@@ -11,7 +12,8 @@ export async function fetchCommitteeAssignment({
 	const [delegationMembers, committees] = await Promise.all([
 		client.subscribe.delegationMembers({
 			__args: {
-				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
+				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } },
+				limit: LIST_LIMITS.own
 			},
 			id: true,
 			isHeadDelegate: true,
@@ -28,11 +30,11 @@ export async function fetchCommitteeAssignment({
 			}
 		}),
 		client.subscribe.committees({
-			__args: { where: { conferenceId: { eq: conferenceId } } },
+			__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.committees },
 			id: true,
 			abbreviation: true,
 			name: true,
-			roles: { id: true },
+			roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true },
 			numOfSeatsPerDelegation: true
 		})
 	]);

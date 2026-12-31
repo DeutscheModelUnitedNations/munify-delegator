@@ -5,6 +5,7 @@
 	page. Includes the link to MUNify CHASE while one is configured (`ChaseStatus`).
 -->
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { resolve } from '$app/paths';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { fetchChaseLinks } from '#lib/api/chaseLink';
@@ -43,9 +44,9 @@
 			}),
 			// The committees' own seats: non-state actors have seats before any committee does
 			client.subscribe.committees({
-				__args: { where: { conferenceId: { eq: conferenceId } } },
+				__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.committees },
 				numOfSeatsPerDelegation: true,
-				roles: { id: true }
+				roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true }
 			}),
 			client.subscribe.calendarDays({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
@@ -84,7 +85,13 @@
 						}
 					},
 					id: true,
-					agendaItem: { title: true, committee: { abbreviation: true, roles: { id: true } } },
+					agendaItem: {
+						title: true,
+						committee: {
+							abbreviation: true,
+							roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true }
+						}
+					},
 					delegation: { assignedRoleId: true, assignedRole: { name: true, nationAlpha3Code: true } }
 				})
 			: []

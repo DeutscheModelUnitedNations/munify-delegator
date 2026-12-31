@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { downloadJSON } from '#lib/utils/downloadHelpers';
 import { toCalendarDayExport } from './calendarDayExportData';
@@ -18,7 +19,7 @@ export async function exportCalendarDay(dayId: string) {
 			icon: true,
 			color: true,
 			room: true,
-			tracks: { id: true },
+			tracks: { __args: { limit: LIST_LIMITS.calendarTracks }, id: true },
 			place: {
 				id: true,
 				name: true,

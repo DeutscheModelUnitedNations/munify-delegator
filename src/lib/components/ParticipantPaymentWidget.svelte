@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -23,14 +24,15 @@
 					conference: { id: { eq: conferenceId } },
 					OR: [{ user: { id: { eq: userId } } }, { paymentFor: { user: { id: { eq: userId } } } }]
 				},
-				orderBy: { createdAt: 'desc' }
+				orderBy: { createdAt: 'desc' },
+				limit: 100
 			},
 			id: true,
 			amount: true,
 			recievedAt: true,
 			conference: { id: true, currency: true },
 			user: person,
-			paymentFor: { id: true, user: person }
+			paymentFor: { __args: { limit: LIST_LIMITS.paymentCovers }, id: true, user: person }
 		})
 	);
 

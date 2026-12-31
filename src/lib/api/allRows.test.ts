@@ -1,5 +1,12 @@
 import { describe, expect, test, vi } from 'vitest';
-import { fetchAllLive, fetchAllRows, pagesFor, ROWS_PER_REQUEST } from './allRows';
+import {
+	fetchAllLive,
+	fetchAllNestedRows,
+	fetchAllRows,
+	NESTED_ROWS_PER_REQUEST,
+	pagesFor,
+	ROWS_PER_REQUEST
+} from './allRows';
 
 const table = (size: number) => Array.from({ length: size }, (_, index) => index);
 
@@ -19,6 +26,19 @@ describe('fetchAllRows', () => {
 		const fetchPage = vi.fn(async () => [1, 2]);
 		await fetchAllRows(fetchPage);
 		expect(fetchPage).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('fetchAllNestedRows', () => {
+	test('reads every row in the smaller pages', async () => {
+		const rows = table(2 * NESTED_ROWS_PER_REQUEST + 3);
+		const limits: number[] = [];
+		const read = await fetchAllNestedRows(async ({ limit, offset }) => {
+			limits.push(limit);
+			return rows.slice(offset, offset + limit);
+		});
+		expect(read).toEqual(rows);
+		expect(limits).toEqual(Array.from({ length: 3 }, () => NESTED_ROWS_PER_REQUEST));
 	});
 });
 

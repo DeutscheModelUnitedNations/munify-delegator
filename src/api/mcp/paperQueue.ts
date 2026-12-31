@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import type { AppLinks } from './appLinks';
 
 /**
@@ -13,7 +14,10 @@ import type { AppLinks } from './appLinks';
 const PAPER_FIELDS = `
 	id type status firstSubmittedAt
 	delegation { id assignedRole { kind name nation { alpha3Code } } }
-	versions { version createdAt reviews { id createdAt statusAfter noReviewReason } }`;
+	versions(limit: ${LIST_LIMITS.paperVersions}) {
+		version createdAt
+		reviews(limit: ${LIST_LIMITS.versionReviews}) { id createdAt statusAfter noReviewReason }
+	}`;
 
 export const PAPER_QUEUE_QUERY = `
 query McpPaperQueue($conferenceId: ID!) {

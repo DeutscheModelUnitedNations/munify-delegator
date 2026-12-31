@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import { client } from '#lib/api/rumbleClient/client';
 	import PersonNameButton from '../PersonNameButton.svelte';
@@ -42,7 +43,7 @@
 					id: true,
 					entryCode: true,
 					applied: true,
-					members: { id: true },
+					members: { __args: { limit: LIST_LIMITS.delegationMembers }, id: true },
 					// null for team members who may not read the assignment draft
 					assignmentReview: { id: true, required: true },
 					assignedRole: {

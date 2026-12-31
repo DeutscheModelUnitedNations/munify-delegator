@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import {
 	client,
 	type AssignmentReviewWhereInputArgument,
@@ -35,6 +36,7 @@ const delegationCard = {
 	applied: true,
 	assignedRoleId: true,
 	members: {
+		__args: { limit: LIST_LIMITS.delegationMembers },
 		id: true,
 		isHeadDelegate: true,
 		// with the conferences the person took part in, which the card adds up
@@ -43,6 +45,7 @@ const delegationCard = {
 		school: { id: true, name: true }
 	},
 	appliedForRoles: {
+		__args: { limit: LIST_LIMITS.appliedForRoles },
 		rank: true,
 		roleId: true,
 		role: { abbreviation: true, nation: { alpha3Code: true } }
@@ -56,7 +59,7 @@ const singleCard = {
 	school: { id: true, name: true },
 	assignedRoleId: true,
 	user: { givenName: true, familyName: true, conferenceParticipationsCount: true },
-	appliedForRoles: { id: true, name: true }
+	appliedForRoles: { __args: { limit: LIST_LIMITS.appliedForRoles }, id: true, name: true }
 } as const;
 
 const reviewFields = {
@@ -73,7 +76,10 @@ const reviewFields = {
 /** The delegations matching `where`, live. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- only its result type is used
 function fetchBoardDelegations(where: DelegationWhereInputArgument) {
-	return client.subscribe.delegations({ __args: { where }, ...delegationCard });
+	return client.subscribe.delegations({
+		__args: { where, limit: LIST_LIMITS.seatedDelegations },
+		...delegationCard
+	});
 }
 
 /** The single participants matching `where`, live. */
@@ -95,12 +101,12 @@ const singleCardWithReview = { ...singleCard, assignmentReview: reviewFields } a
 export async function fetchAssignmentDraft(conferenceId: string) {
 	const [units, draftSingleRoles] = await Promise.all([
 		client.subscribe.assignmentUnits({
-			__args: { where: inConference(conferenceId) },
+			__args: { where: inConference(conferenceId), limit: LIST_LIMITS.seatedDelegations },
 			id: true,
 			sourceDelegationId: true,
 			sourceSingleParticipantId: true,
 			roleId: true,
-			members: { delegationMemberId: true },
+			members: { __args: { limit: LIST_LIMITS.delegationMembers }, delegationMemberId: true },
 			sourceDelegation: delegationCardWithReview,
 			sourceSingleParticipant: singleCardWithReview
 		}),
@@ -127,7 +133,8 @@ export async function fetchSeatedApplications(conferenceId: string) {
 	const [delegations, singleParticipants] = await Promise.all([
 		client.subscribe.delegations({
 			__args: {
-				where: { ...inConference(conferenceId), ...seated }
+				where: { ...inConference(conferenceId), ...seated },
+				limit: LIST_LIMITS.seatedDelegations
 			},
 			...delegationCardWithReview
 		}),
@@ -460,7 +467,8 @@ export async function fetchDelegationPoolPage({
 				__args: {
 					where,
 					orderBy: byRating ? { evaluation: 'desc', delegationId: 'asc' } : { delegationId: 'asc' },
-					...paging
+					...paging,
+					limit: Math.min(paging.limit, POOL_PAGE)
 				},
 				...reviewFields,
 				delegation: delegationCard
@@ -480,7 +488,8 @@ export async function fetchDelegationPoolPage({
 						__args: {
 							where: { AND: [pool, outsideReviewTiers] },
 							orderBy: { id: 'asc' },
-							...paging
+							...paging,
+							limit: Math.min(paging.limit, POOL_PAGE)
 						},
 						...delegationCard,
 						assignmentReview: reviewFields
@@ -625,7 +634,8 @@ export async function fetchSinglePoolPage({
 					orderBy: byRating
 						? { evaluation: 'desc', singleParticipantId: 'asc' }
 						: { singleParticipantId: 'asc' },
-					...paging
+					...paging,
+					limit: Math.min(paging.limit, POOL_PAGE)
 				},
 				...reviewFields,
 				singleParticipant: singleCard
@@ -645,7 +655,8 @@ export async function fetchSinglePoolPage({
 						__args: {
 							where: { AND: [pool, outsideReviewTiers] },
 							orderBy: { id: 'asc' },
-							...paging
+							...paging,
+							limit: Math.min(paging.limit, POOL_PAGE)
 						},
 						...singleCard,
 						assignmentReview: reviewFields
@@ -674,10 +685,14 @@ export async function fetchAssignmentRoles(conferenceId: string) {
 	});
 	const [committees, nonStateActors, customRoles] = await Promise.all([
 		client.subscribe.committees({
-			__args: { where: inConference(conferenceId) },
+			__args: { where: inConference(conferenceId), limit: LIST_LIMITS.committees },
 			abbreviation: true,
 			numOfSeatsPerDelegation: true,
-			roles: { id: true, nation: { alpha2Code: true, alpha3Code: true } }
+			roles: {
+				__args: { limit: LIST_LIMITS.committeeRoles },
+				id: true,
+				nation: { alpha2Code: true, alpha3Code: true }
+			}
 		}),
 		client.subscribe.conferenceRoles({
 			__args: ofKind('NON_STATE_ACTOR'),
@@ -735,7 +750,9 @@ export async function fetchSchoolRules(conferenceId: string) {
 			singleParticipantId: true,
 			required: true,
 			disqualified: true,
-			delegation: { members: { school: ruleSchool } },
+			delegation: {
+				members: { __args: { limit: LIST_LIMITS.delegationMembers }, school: ruleSchool }
+			},
 			singleParticipant: { school: ruleSchool }
 		})
 	]);

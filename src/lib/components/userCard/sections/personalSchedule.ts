@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { calendarDayFields, calendarDaysOf } from '#lib/api/calendarDays';
 
@@ -21,7 +22,10 @@ export function fetchPersonalSchedule({
 		client.subscribe.calendarDays({
 			__args: calendarDaysOf(conferenceId),
 			...calendarDayFields,
-			entries: { ...calendarDayFields.entries, surveyOptions: { id: true } }
+			entries: {
+				...calendarDayFields.entries,
+				surveyOptions: { __args: { limit: LIST_LIMITS.entrySurveyOptions }, id: true }
+			}
 		}),
 		client.subscribe.surveyAnswers({
 			__args: {

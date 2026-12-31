@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import StudentsAcceptedStat from '../Common/StudentsAcceptedStat.svelte';
 	import type { CurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { m } from '#lib/paraglide/messages';
@@ -61,7 +62,11 @@
 					id: true,
 					givenName: true,
 					familyName: true,
-					conferenceParticipants: { paymentStatus: true, conference: { id: true } }
+					conferenceParticipants: {
+						__args: { limit: LIST_LIMITS.conferencesOfPerson },
+						paymentStatus: true,
+						conference: { id: true }
+					}
 				},
 				delegation: {
 					id: true,
@@ -74,7 +79,11 @@
 					id: true,
 					givenName: true,
 					familyName: true,
-					conferenceParticipants: { paymentStatus: true, conference: { id: true } }
+					conferenceParticipants: {
+						__args: { limit: LIST_LIMITS.conferencesOfPerson },
+						paymentStatus: true,
+						conference: { id: true }
+					}
 				},
 				assignedRole: { id: true }
 			}

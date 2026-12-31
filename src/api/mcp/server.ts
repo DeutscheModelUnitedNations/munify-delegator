@@ -409,7 +409,7 @@ function registerReadTools({ server, call }: { server: McpServer; call: ToolCall
 		'graphql_query',
 		{
 			description:
-				'Runs one read-only GraphQL query with your rights, for anything the task tools do not cover. Personal data in the answer reads [redacted]. Lists take where, orderBy (asc/desc), limit and offset, but not on personal fields; see graphql_schema. Example: { delegations(where: { conferenceId: { eq: "…" }, applied: { eq: true } }, limit: 50) { id memberCount assignedRoleId } }',
+				'Runs one read-only GraphQL query with your rights, for anything the task tools do not cover. Personal data in the answer reads [redacted]. Lists take where, orderBy (asc/desc), limit and offset, but not on personal fields; a list within a list needs a small limit on both, since their product may not exceed 250,000 rows (1000 each without one); see graphql_schema. Example: { delegations(where: { conferenceId: { eq: "…" }, applied: { eq: true } }, limit: 50) { id memberCount assignedRoleId } }',
 			inputSchema: z.object({
 				conferenceId: conferenceIdSchema,
 				query: z.string().min(1).describe('A GraphQL document with exactly one query operation.'),
