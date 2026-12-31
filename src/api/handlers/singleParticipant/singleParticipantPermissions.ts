@@ -11,7 +11,7 @@ import {
 	type RuleArgs,
 	systemAdmin
 } from '#api/services/authHelper/rules';
-import { callerUserId, allowed } from '#api/services/authHelper/utils';
+import { allowed, callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
 import { liveRule, liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertFindFirstExists } from '#api/services/rows';
 
@@ -96,7 +96,7 @@ export function registerSingleParticipantAbilities() {
  * registered.
  */
 export function assertCanCreateSingleParticipant(ctx: ApiContext) {
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: callerAsParticipant(ctx) };
 }
 
 /**

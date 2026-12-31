@@ -61,7 +61,13 @@ export async function unassignedScansOf(userId: string) {
 				page: queue.page,
 				reason: queue.reason,
 				conferenceTitle: conference.title,
-				file: { key: file.key, fileName: file.fileName, mimeType: file.mimeType, size: file.size }
+				file: {
+					key: file.key,
+					fileName: file.fileName,
+					purpose: file.purpose,
+					mimeType: file.mimeType,
+					size: file.size
+				}
 			})
 			.from(queue)
 			.innerJoin(file, eq(file.id, queue.fileId))
@@ -72,12 +78,12 @@ export async function unassignedScansOf(userId: string) {
 		db.select({ total: count() }).from(queue).where(waitingOf(userId))
 	]);
 	const scans = await Promise.all(
-		rows.map(async ({ file: { key, fileName, mimeType, size }, ...row }) => ({
+		rows.map(async ({ file: { key, fileName, purpose, mimeType, size }, ...row }) => ({
 			...row,
 			expiresAt: unassignedScanExpiry(row.createdAt),
 			mimeType,
 			size,
-			url: await downloadUrl({ key, fileName })
+			url: await downloadUrl({ key, fileName, purpose })
 		}))
 	);
 	return { total: counted?.total ?? 0, scans };

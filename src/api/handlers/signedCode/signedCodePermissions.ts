@@ -4,6 +4,7 @@ import { hasTeamPermission } from '#api/services/authHelper/rules';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import { assertCanSetDocumentLayout } from '#api/handlers/conference/conferencePermissions';
+import { callerUserId } from '#api/services/authHelper/utils';
 
 /** Whether the caller supervises `userId` in the conference (the supervision outlives the registration). */
 export function supervisesHolder({
@@ -38,7 +39,7 @@ export async function assertCanIssueCodeFor({
 	userId: string;
 	message: string;
 }) {
-	if (userId === ctx.mustBeLoggedIn().sub) return;
+	if (userId === callerUserId(ctx)) return;
 	if (supervisesHolder({ facts: await callerFacts(ctx), conferenceId, userId })) return;
 	if (!(await hasTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' }))) {
 		throw apiError({ code: 'FORBIDDEN', message });

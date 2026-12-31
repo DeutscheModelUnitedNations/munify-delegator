@@ -12,6 +12,7 @@ import { liveRule } from '#api/services/authHelper/callerFacts';
 import { assertCanGrantTeamRole } from '#api/handlers/teamMember/teamMemberPermissions';
 import { assertFindFirstExists } from '#api/services/rows';
 import { m } from '#lib/paraglide/messages';
+import { actingUserId } from '#api/services/authHelper/utils';
 
 export function registerTeamMemberInvitationAbilities() {
 	abilities.teamMemberInvitation.allow(['read', 'update', 'delete']).when(systemAdmin);
@@ -55,7 +56,7 @@ export async function assertCanManageInvitations({
 	conferenceId: string;
 }) {
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageTeam' });
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: actingUserId(ctx) };
 }
 
 /**

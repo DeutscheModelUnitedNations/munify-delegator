@@ -7,6 +7,7 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { assertCanUpdateParticipantStatus } from '#api/handlers/conferenceParticipant/conferenceParticipantPermissions';
+import { actingUserId } from '#api/services/authHelper/utils';
 
 /**
  * The automatic mails are participant care's (project management and participant care): they
@@ -48,7 +49,7 @@ export async function assertCanManageEmails({
 	conferenceId: string;
 }) {
 	await assertTeamPermission({ ctx, conferenceId, permission: 'manageParticipants' });
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: actingUserId(ctx) };
 }
 
 /**
@@ -64,5 +65,5 @@ export async function assertCanNotifyBadgeFound({
 	participantId: string;
 }) {
 	await assertCanUpdateParticipantStatus({ ctx, id: participantId });
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: actingUserId(ctx) };
 }

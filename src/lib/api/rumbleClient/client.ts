@@ -16674,6 +16674,7 @@ export type User = {
   gender: GenderEnum | null,
   emergencyContacts: String | null,
   globalNotes: String | null,
+  systemRoles: String[],
   /**
    * Get the duplicatesAsUser related to this user
    */
@@ -16888,6 +16889,7 @@ export type UserOrderInputArgument = {
   gender?: SortingParameter | null | undefined,
   emergencyContacts?: SortingParameter | null | undefined,
   globalNotes?: SortingParameter | null | undefined,
+  systemRoles?: SortingParameter | null | undefined,
   /**
    * Sorts what the other fields leave equal. Says the order where keys may lose theirs
    */
@@ -17009,6 +17011,7 @@ export type UserWhereInputArgument = {
   gender?: GenderEnumWhereInputArgument | null | undefined,
   emergencyContacts?: StringWhereInputArgument | null | undefined,
   globalNotes?: StringWhereInputArgument | null | undefined,
+  systemRoles?: StringArrayWhereInputArgument | null | undefined,
   duplicatesAsUser?: PossibleDuplicateWhereInputArgument | null | undefined,
   duplicatesAsCandidate?: PossibleDuplicateWhereInputArgument | null | undefined,
   duplicateDecisions?: PossibleDuplicateWhereInputArgument | null | undefined,

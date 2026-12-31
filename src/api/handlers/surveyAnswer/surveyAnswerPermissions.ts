@@ -1,4 +1,4 @@
-import { allowed } from '#api/services/authHelper/utils';
+import { allowed, callerAsParticipant, callerUserId } from '#api/services/authHelper/utils';
 import { abilities, type ApiContext } from '#api/rumble';
 import { db } from '#api/db/db';
 import {
@@ -69,17 +69,17 @@ export async function assertCanAnswerSurvey({
 	optionId: string;
 	userId: string | null | undefined;
 }) {
-	const caller = ctx.mustBeLoggedIn().sub;
+	ctx.mustBeLoggedIn();
 	const option = await readableOption({ ctx, optionId });
 	const conferenceId = option.question.conferenceId;
-	const subject = userId ?? caller;
+	const subject = userId ?? callerAsParticipant(ctx);
 
 	const ignoresLimits = await hasTeamPermission({
 		ctx,
 		conferenceId,
 		permission: 'manageParticipants'
 	});
-	if (!ignoresLimits && subject !== caller) {
+	if (!ignoresLimits && subject !== callerUserId(ctx)) {
 		throw apiError({ code: 'FORBIDDEN', message: m.surveyAnswerOnlyOwn() });
 	}
 	const participantIds = await participantIdsOf({ conferenceId, userIds: [subject] });
@@ -104,7 +104,7 @@ export async function assertCanDeleteSurveyAnswer({
 	questionId: string;
 	userId: string | null | undefined;
 }) {
-	const subject = userId ?? ctx.mustBeLoggedIn().sub;
+	const subject = userId ?? callerAsParticipant(ctx);
 	const answer = await db.query.surveyAnswer.findFirst({
 		where: await allowed({
 			ctx,

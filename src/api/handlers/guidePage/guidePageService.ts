@@ -251,26 +251,27 @@ export async function ensureOwnedGuidePage(
 }
 
 /**
- * Writes the draft's title and/or text; left out keeps them. Refused (CONFLICT) when the draft
- * changed since `expectedDraftUpdatedAt`, when given. Answers the draft's new revision.
+ * Writes the draft's title and/or text (TipTap JSON or Markdown, `documentFrom`, checked against
+ * the stored draft); left out keeps them. Refused (CONFLICT) when the draft changed since
+ * `expectedDraftUpdatedAt`, when given. Answers the draft's new revision.
  */
 export async function updateGuidePageDraft({
 	id,
 	title,
-	content,
+	text,
 	editorId,
 	expectedDraftUpdatedAt
 }: {
 	id: string;
 	title?: string | null;
-	content?: GuideDocument;
+	text: Omit<Parameters<typeof documentFrom>[0], 'current'>;
 	editorId: string | null;
 	expectedDraftUpdatedAt?: Date | null;
 }) {
 	const draftUpdatedAt = await db.transaction(async (tx) => {
 		const page = await tx.query.guidePage.findFirst({
 			where: { id },
-			columns: { draftUpdatedAt: true }
+			columns: { draftUpdatedAt: true, content: true }
 		});
 		if (!page) throw apiError({ code: 'NOT_FOUND', message: m.updateNotFoundOrForbidden() });
 		if (
@@ -279,6 +280,7 @@ export async function updateGuidePageDraft({
 		) {
 			throw apiError({ code: 'CONFLICT', message: m.guidePageChangedMeanwhile() });
 		}
+		const content = documentFrom({ ...text, current: page.content });
 		const now = new Date();
 		await tx
 			.update(schema.guidePage)
@@ -521,7 +523,7 @@ export async function guideFileUrls(fileIds: readonly string[]) {
 	if (fileIds.length === 0) return [];
 	const files = await db.query.storedFile.findMany({
 		where: { id: { in: [...fileIds] }, purpose: { in: [...GUIDE_FILE_PURPOSES] } },
-		columns: { id: true, key: true, fileName: true }
+		columns: { id: true, key: true, fileName: true, purpose: true }
 	});
 	return Promise.all(
 		files.map(async (file) => ({

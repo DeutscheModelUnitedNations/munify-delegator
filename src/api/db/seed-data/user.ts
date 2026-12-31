@@ -100,6 +100,8 @@ export function makeDevAccountUser(
 		familyName: account.familyName,
 		preferredUsername: account.sub,
 		locale: 'de',
+		// as its sign-in will store them (`upsertSelfFromClaims`)
+		systemRoles: [...account.roles],
 		birthday: complete ? birthday : null,
 		phone: complete ? `+49151${accountDigits({ sub: account.sub, salt: 1 })}` : null,
 		street: complete ? 'Platz der Vereinten Nationen 1' : null,

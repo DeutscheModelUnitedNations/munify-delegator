@@ -13,6 +13,7 @@ import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { m } from '#lib/paraglide/messages';
 import { apiError } from '#api/services/errors';
 import { scanSubjectProblem } from './scanSubject';
+import { actingUserId } from '#api/services/authHelper/utils';
 
 /** The abilities of attendance entries and of the sessions they are recorded in. */
 export function registerAttendanceEntryAbilities() {
@@ -149,7 +150,7 @@ export async function assertCanCreateAttendanceEntry({
 }) {
 	await assertTeamPermission({ ctx, conferenceId: args.conferenceId, permission: 'useTeamTools' });
 	await assertParticipantToScan({ conferenceId: args.conferenceId, subjectId: args.userId });
-	return { callerId: ctx.mustBeLoggedIn().sub };
+	return { callerId: actingUserId(ctx) };
 }
 
 /**

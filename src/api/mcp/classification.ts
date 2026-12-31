@@ -59,6 +59,7 @@ const FIELDS: Record<string, TypeClassification> = {
 			'foodPreference',
 			'emergencyContacts',
 			'globalNotes',
+			'systemRoles',
 			'locale',
 			'wantsJoinTeamInformation',
 			'wantsToReceiveGeneralInformation',

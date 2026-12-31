@@ -15,13 +15,14 @@ import { paraglideMiddleware } from '#lib/paraglide/server';
 import { impersonationHandle } from '#api/handlers/user/userPermissions';
 import { localeOfRequest, runWithLocale } from '#api/services/requestLocale';
 import { createDatabaseOutageHandle, createRequestFailureLog } from '#api/services/requestFailure';
-import { building } from '$app/env';
+import { building, dev } from '$app/env';
 import { startScanQueue } from '#api/handlers/postalScan/scanQueue';
 import { resumeLinkWorker } from '#api/handlers/chaseLink/linkWorker';
 import { LINK_TOKEN_HEADER } from '#api/handlers/chaseLink/linkAuth';
 import { isLinkCall } from '#api/handlers/chaseLink/linkCaller';
 import { NODE_ENV, SENTRY_DSN, SENTRY_SEND_DEFAULT_PII } from '$app/env/private';
 import { PUBLIC_VERSION } from '$app/env/public';
+import { createSecurityHeadersHandle } from '#api/services/http/securityHeaders';
 
 // Initialize Sentry (only if DSN provided and not building)
 if (!building && SENTRY_DSN) {
@@ -114,6 +115,8 @@ const robotsHandle: Handle = ({ event, resolve }) => {
 
 export const handle: Handle = sequence(
 	Sentry.sentryHandle(),
+	// nosniff, framing, referrer, permissions, HSTS (`docs/architecture/security.md`)
+	createSecurityHeadersHandle({ production: !dev }),
 	// a database outage is answered 503 and reported once, not once per request by `sentryHandle`
 	createDatabaseOutageHandle(requestFailed),
 	robotsHandle,

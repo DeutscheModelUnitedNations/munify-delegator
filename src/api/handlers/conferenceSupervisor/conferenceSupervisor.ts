@@ -8,7 +8,6 @@ import {
 	objectType
 } from '#api/rumble';
 import { schoolNameSchema } from '#lib/schemata/schoolChoice';
-import { db } from '#api/db/db';
 import {
 	connectParticipantToSupervisor,
 	disconnectParticipantFromSupervisor,
@@ -26,11 +25,10 @@ import {
 	assertCanMakeDelegationMemberSupervisor,
 	assertCanPreviewConferenceSupervisor,
 	assertCanRotateSupervisorConnectionCode,
+	assertCanUpdateConferenceSupervisor,
 	registerConferenceSupervisorAbilities
 } from './conferenceSupervisorPermissions';
 import { codeGuessLimiter } from '#api/services/codeGuessLimit';
-import { assertFindFirstExists } from '#api/services/rows';
-import { assertAllowed } from '#api/services/authHelper/utils';
 import {
 	supervisorApplicationPeople,
 	supervisorSignupOpen
@@ -40,7 +38,6 @@ import {
 	ApplicationBlockerRef,
 	resolveApplicationBlockers
 } from '#api/handlers/plausibility/plausibility';
-import { byParticipantCareOf } from '#api/services/authHelper/rules';
 
 registerConferenceSupervisorAbilities();
 
@@ -133,21 +130,11 @@ mutationField('updateConferenceSupervisor', {
 	type: ConferenceSupervisorRef,
 	args: { id: 'ID', plansOwnAttendenceAtConference: 'Boolean' },
 	resolve: async ({ args, context: ctx }) => {
-		await assertAllowed({ ctx, table: 'conferenceSupervisor', action: 'update', id: args.id });
-		const supervisor = await db.query.conferenceSupervisor
-			.findFirst({
-				where: { id: args.id },
-				columns: { id: true },
-				with: { participant: { columns: { conferenceId: true } } }
-			})
-			.then(assertFindFirstExists);
+		const { byParticipantCare } = await assertCanUpdateConferenceSupervisor({ ctx, id: args.id });
 		await updateConferenceSupervisor({
 			id: args.id,
 			plansOwnAttendenceAtConference: args.plansOwnAttendenceAtConference,
-			byParticipantCare: await byParticipantCareOf({
-				ctx,
-				conferenceId: supervisor.participant.conferenceId
-			})
+			byParticipantCare
 		});
 
 		return args.id;

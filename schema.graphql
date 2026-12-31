@@ -13786,6 +13786,7 @@ type User {
 
   """Get the surveyAnswers related to this user"""
   surveyAnswers(limit: Int, offset: Int, orderBy: SurveyAnswerOrderInputArgument, search: SurveyAnswerSearchInputArgument, where: SurveyAnswerWhereInputArgument): [SurveyAnswer!]!
+  systemRoles: [String!]!
 
   """Get the teamMember related to this user"""
   teamMember(limit: Int, offset: Int, orderBy: TeamMemberOrderInputArgument, search: TeamMemberSearchInputArgument, where: TeamMemberWhereInputArgument): [TeamMember!]!
@@ -13826,6 +13827,7 @@ input UserOrderInputArgument {
   pronouns: SortingParameter
   region: SortingParameter
   street: SortingParameter
+  systemRoles: SortingParameter
   updatedAt: SortingParameter
   wantsJoinTeamInformation: SortingParameter
   wantsToReceiveGeneralInformation: SortingParameter
@@ -13949,6 +13951,7 @@ input UserWhereInputArgument {
   singleParticipant: SingleParticipantWhereInputArgument
   street: StringWhereInputArgument
   surveyAnswers: SurveyAnswerWhereInputArgument
+  systemRoles: StringArrayWhereInputArgument
   teamMember: TeamMemberWhereInputArgument
   updatedAt: DateTimeWhereInputArgument
   waitingListEntry: WaitingListEntryWhereInputArgument

@@ -55,9 +55,12 @@ async function redirectToEmailConflict({
  */
 export async function upsertSelfFromClaims({
 	claims,
+	systemRoles,
 	returnTo
 }: {
 	claims: Claims;
+	/** The system roles the session grants (`rolesOfSession`), kept for `lookedAfterBy`. */
+	systemRoles: readonly string[];
 	returnTo: string;
 }) {
 	if (!claims.email) {
@@ -77,9 +80,13 @@ export async function upsertSelfFromClaims({
 				familyName: nameFromClaim(claims.family_name),
 				givenName: nameFromClaim(claims.given_name),
 				preferredUsername: claims.preferred_username ?? email,
-				locale
+				locale,
+				systemRoles: [...systemRoles]
 			})
-			.onConflictDoUpdate({ target: schema.user.id, set: { email, locale } })
+			.onConflictDoUpdate({
+				target: schema.user.id,
+				set: { email, locale, systemRoles: [...systemRoles] }
+			})
 			.returning();
 	} catch (error) {
 		if (!isUniqueViolationOn({ error, column: 'email' })) throw error;

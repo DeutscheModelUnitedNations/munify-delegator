@@ -3,7 +3,7 @@ import type { TeamPermission } from '#lib/helpers/teamRoles';
 import { MAX_POSTAL_SCAN_SIZE } from '#lib/paperScan/limits';
 import { MAX_RESOLUTION_FILE_SIZE } from '#lib/helpers/resolutionUpload';
 import { m } from '#lib/paraglide/messages';
-import { filePurpose } from './storageClient';
+import { filePurpose, type DownloadLifetime } from './storageClient';
 
 /**
  * Every file the app stores, by the kind of row and the field it belongs to.
@@ -99,6 +99,26 @@ const FILE_SOURCES = {
 		}
 	}
 } as const satisfies Record<string, Record<string, FileSource>>;
+
+/**
+ * The purposes whose download URLs live long and are shared by every reader (`cached`): what a
+ * page shows everybody who may open it, which the browser should keep. Everything else, a person's
+ * scans, the templates, resolutions and generated files (exports) included, gets a `brief` URL.
+ */
+const CACHED_PURPOSES: ReadonlySet<string> = new Set([
+	filePurpose({ kind: 'conference', field: 'image' }),
+	filePurpose({ kind: 'conference', field: 'emblem' }),
+	filePurpose({ kind: 'conference', field: 'logo' }),
+	filePurpose({ kind: 'place', field: 'sitePlan' }),
+	filePurpose({ kind: 'announcement', field: 'attachment' }),
+	filePurpose({ kind: 'guide', field: 'file' }),
+	filePurpose({ kind: 'guide', field: 'committeeText' })
+]);
+
+/** How long the download URL of a file of `purpose` lives (`DownloadLifetime`). */
+export function downloadLifetimeOf(purpose: string): DownloadLifetime {
+	return CACHED_PURPOSES.has(purpose) ? 'cached' : 'brief';
+}
 
 export type FileKind = keyof typeof FILE_SOURCES;
 export type FileField<K extends FileKind> = keyof (typeof FILE_SOURCES)[K] & string;

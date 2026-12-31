@@ -13,7 +13,7 @@ import {
 	type RuleArgs
 } from '#api/services/authHelper/rules';
 import { callerFacts, liveWhere } from '#api/services/authHelper/callerFacts';
-import { assertAllowed } from '#api/services/authHelper/utils';
+import { assertAllowed, callerAsParticipant, actingUserId } from '#api/services/authHelper/utils';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
 import type { GuideReader } from '#lib/guide/outline';
@@ -152,9 +152,9 @@ export async function assertCanEditGuideOfAgendaItem({
 	return item.committee.conferenceId;
 }
 
-/** The caller's id, for the `…UpdatedById` columns; empty for nobody. */
+/** The caller's id, for the `…UpdatedById` columns: who edited, an assistant's account included. */
 export function editorIdOf(ctx: ApiContext) {
-	return ctx.oidc.user?.sub ?? null;
+	return actingUserId(ctx);
 }
 
 // --- Readers ----------------------------------------------------------------------------------
@@ -194,7 +194,7 @@ async function releasedPartIn({ ctx, conferenceId }: { ctx: ApiContext; conferen
 	return db.query.conferenceParticipant.findFirst({
 		where: {
 			conferenceId,
-			userId: ctx.mustBeLoggedIn().sub,
+			userId: callerAsParticipant(ctx),
 			conference: { guidePublished: true }
 		},
 		columns: { id: true },

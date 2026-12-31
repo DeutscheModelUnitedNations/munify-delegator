@@ -10,7 +10,7 @@ import { db, schema } from '#api/db/db';
 import { storedFilePubsub } from '#api/pubsub';
 import { nanoid } from '#lib/helpers/nanoid';
 import { m } from '#lib/paraglide/messages';
-import type { UploadRequest } from './fileSources';
+import { downloadLifetimeOf, type UploadRequest } from './fileSources';
 import { createStorage, objectKey, userObjectKey, type Storage } from './storageClient';
 
 let instance: Storage | undefined;
@@ -28,11 +28,16 @@ function storage(): Storage {
 }
 
 /**
- * A presigned URL serving the file straight from the bucket, named as it was uploaded. Who may have
- * it is decided before: the `storedFile` read rules, which follow the row holding the file.
+ * A presigned URL serving the file straight from the bucket, named as it was uploaded, living as
+ * long as its purpose allows (`downloadLifetimeOf`). Who may have it is decided before: the
+ * `storedFile` read rules, which follow the row holding the file.
  */
-export function downloadUrl(file: { key: string; fileName: string | null }) {
-	return storage().presignDownload({ key: file.key, fileName: file.fileName ?? undefined });
+export function downloadUrl(file: { key: string; fileName: string | null; purpose: string }) {
+	return storage().presignDownload({
+		key: file.key,
+		fileName: file.fileName ?? undefined,
+		lifetime: downloadLifetimeOf(file.purpose)
+	});
 }
 
 /** The download URL (`downloadUrl`) of a stored file by id, or null for none or one that is gone. */
@@ -40,7 +45,7 @@ export async function downloadUrlOf(fileId: string | null) {
 	if (!fileId) return null;
 	const file = await db.query.storedFile.findFirst({
 		where: { id: fileId },
-		columns: { key: true, fileName: true }
+		columns: { key: true, fileName: true, purpose: true }
 	});
 	return file ? downloadUrl(file) : null;
 }

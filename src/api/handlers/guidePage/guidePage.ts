@@ -8,7 +8,6 @@ import {
 	enumType,
 	objectType
 } from '#api/rumble';
-import { db } from '#api/db/db';
 import { mcpTool } from '#api/mcp/mcpTool';
 import { apiError } from '#api/services/errors';
 import { m } from '#lib/paraglide/messages';
@@ -332,24 +331,14 @@ mutationField('updateGuidePageDraft', {
 			each: { ...contentArgSchemas, title: guideTitleSchema.nullish() }
 		});
 		await assertCanEditGuidePage({ ctx, id: args.id });
-		const current = args.markdown
-			? (
-					await db.query.guidePage.findFirst({
-						where: { id: args.id },
-						columns: { content: true }
-					})
-				)?.content
-			: undefined;
-		const content = documentFrom({
-			content: args.content,
-			markdown: args.markdown,
-			current,
-			replaceRichBlocks: args.replaceRichBlocks ?? false
-		});
 		await updateGuidePageDraft({
 			id: args.id,
 			title: args.title,
-			content,
+			text: {
+				content: args.content,
+				markdown: args.markdown,
+				replaceRichBlocks: args.replaceRichBlocks ?? false
+			},
 			editorId: editorIdOf(ctx),
 			expectedDraftUpdatedAt: toDate(args.expectedDraftUpdatedAt)
 		});

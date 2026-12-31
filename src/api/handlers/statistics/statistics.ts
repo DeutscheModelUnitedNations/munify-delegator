@@ -1,8 +1,6 @@
 import { queryField, enumType, objectType } from '#api/rumble';
-import { db } from '#api/db/db';
-import { assertFindFirstExists } from '#api/services/rows';
 import { assertCanReadStatistics } from './statisticsPermissions';
-import { statisticsRowsOf } from './statisticsData';
+import { statisticsConferenceOf, statisticsRowsOf } from './statisticsData';
 import { messageStatsType } from './messageTypes';
 import {
 	committeeFillRate,
@@ -163,12 +161,7 @@ queryField('getConferenceStatistics', {
 	resolve: async ({ args, context: ctx }) => {
 		await assertCanReadStatistics({ ctx, conferenceId: args.conferenceId });
 
-		const conference = await db.query.conference
-			.findFirst({
-				where: { id: args.conferenceId },
-				columns: { startConference: true, applicationDeadline: true }
-			})
-			.then(assertFindFirstExists);
+		const conference = await statisticsConferenceOf(args.conferenceId);
 
 		return statisticsOf({
 			conferenceId: args.conferenceId,

@@ -371,6 +371,102 @@ export async function openTeamChat({
 	});
 }
 
+/**
+ * The people of the conference somebody may open a direct chat with (`chatContacts`), once the
+ * roles are released: for a participant (`participantId`) everybody else seated, while the
+ * conference lets participants write each other and they hold a seat themselves; for the team
+ * (no `participantId`) everybody seated, whatever the switch says.
+ */
+export async function contactsOf({
+	conferenceId,
+	participantId
+}: {
+	conferenceId: string;
+	participantId: string | null;
+}) {
+	const flags = await messagingFlags(conferenceId);
+	if (!flags.assignmentReleased) return [];
+	// the switch is about participants writing each other; the team's inboxes are always open
+	if (participantId && !flags.messagingEnabled) return [];
+	const contacts = await conferenceContacts(conferenceId);
+	// a participant without a seat writes to nobody but the team
+	if (participantId && !contacts.has(participantId)) return [];
+	return [...contacts.values()].filter((contact) => contact.participantId !== participantId);
+}
+
+/**
+ * The groups of committees and custom roles `ids` names, in the conference, committees first, with
+ * their chat once opened; `asTeam` names those held for the team.
+ */
+export async function groupOptions({
+	conferenceId,
+	ids,
+	asTeam
+}: {
+	conferenceId: string;
+	ids: { committeeIds: readonly string[]; roleIds: readonly string[] };
+	asTeam: { committeeIds: readonly string[]; roleIds: readonly string[] };
+}) {
+	const [committees, roles, chats] = await Promise.all([
+		db.query.committee.findMany({
+			where: { id: { in: [...ids.committeeIds] }, conferenceId },
+			columns: { id: true, abbreviation: true, name: true },
+			orderBy: { abbreviation: 'asc' }
+		}),
+		db.query.conferenceRole.findMany({
+			where: { id: { in: [...ids.roleIds] }, conferenceId, kind: 'CUSTOM' },
+			columns: { id: true, name: true, icon: true },
+			orderBy: { name: 'asc' }
+		}),
+		db.query.chat.findMany({
+			where: { conferenceId, kind: { in: ['COMMITTEE', 'ROLE'] } },
+			columns: { id: true, committeeId: true, roleId: true }
+		})
+	]);
+	const none = { committeeId: null, committeeAbbreviation: null, committeeName: null };
+	const noRole = { roleId: null, roleName: null, roleIcon: null };
+	return [
+		...committees.map((committee) => ({
+			kind: 'COMMITTEE',
+			committeeId: committee.id,
+			committeeAbbreviation: committee.abbreviation,
+			committeeName: committee.name,
+			...noRole,
+			asTeam: asTeam.committeeIds.includes(committee.id),
+			chatId: chats.find((chat) => chat.committeeId === committee.id)?.id ?? null
+		})),
+		...roles.map((role) => ({
+			kind: 'ROLE',
+			...none,
+			roleId: role.id,
+			roleName: role.name,
+			roleIcon: role.icon,
+			asTeam: asTeam.roleIds.includes(role.id),
+			chatId: chats.find((chat) => chat.roleId === role.id)?.id ?? null
+		}))
+	];
+}
+
+/** `options` with the participant's chat with each, where they have one. */
+export async function withTeamChats({
+	conferenceId,
+	participantId,
+	options
+}: {
+	conferenceId: string;
+	participantId: string;
+	options: readonly InboxOption[];
+}) {
+	const chats = await db.query.chat.findMany({
+		where: { kind: 'TEAM', participantId, conferenceId },
+		columns: { id: true, inbox: true, committeeId: true, roleId: true, trustedUserId: true }
+	});
+	return options.map((option) => ({
+		...option,
+		chatId: chats.find((chat) => sameInbox({ option, wanted: chat }))?.id ?? null
+	}));
+}
+
 /** Whether an inbox is the one a chat names: by its kind, its committee or role and its trusted person. */
 export function sameInbox({
 	option,

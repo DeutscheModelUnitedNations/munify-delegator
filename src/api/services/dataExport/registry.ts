@@ -110,7 +110,9 @@ export const EXPORT_REGISTRY: { [K in TableName]: TableEntry } = {
 			gender: KEEP,
 			emergencyContacts: KEEP,
 			// the care team's notes about them
-			globalNotes: KEEP
+			globalNotes: KEEP,
+			// the system roles the provider granted them at their last sign-in
+			systemRoles: KEEP
 		},
 		rows: (subject) => db.select().from(s.user).where(eq(s.user.id, subject.userId))
 	}),

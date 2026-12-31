@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { findFileSource, formatMegabytes, uploadArgsSchema } from './fileSources';
+import {
+	downloadLifetimeOf,
+	findFileSource,
+	formatMegabytes,
+	uploadArgsSchema
+} from './fileSources';
 import { rolesWithTeamPermission } from '#lib/helpers/teamRoles';
 
 describe('findFileSource', () => {
@@ -74,5 +79,26 @@ describe('formatMegabytes', () => {
 	test('rounds to a tenth', () => {
 		expect(formatMegabytes(10_000_000)).toBe('10 MB');
 		expect(formatMegabytes(1_250_000)).toBe('1.3 MB');
+	});
+});
+
+describe('downloadLifetimeOf', () => {
+	test('keeps what pages show everybody long, so browsers cache it', () => {
+		for (const purpose of ['conference/logo', 'conference/image', 'guide/file', 'place/sitePlan']) {
+			expect(downloadLifetimeOf(purpose), purpose).toBe('cached');
+		}
+	});
+
+	test("keeps a person's scans, the templates, resolutions and anything unknown brief", () => {
+		for (const purpose of [
+			'postalScan/scan',
+			'conference/contract',
+			'conference/guardianConsent',
+			'resolution/content',
+			'dataExport/archive',
+			'unassignedScan'
+		]) {
+			expect(downloadLifetimeOf(purpose), purpose).toBe('brief');
+		}
 	});
 });

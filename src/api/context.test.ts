@@ -3,8 +3,8 @@ import type { OIDCSession } from '@m1212e/sveltekit-oidc';
 
 vi.mock('$app/env/private', () => ({ OIDC_ROLE_CLAIM: 'roles', OIDC_ROLE_MAP: undefined }));
 
-const { effectiveRoles, requestIdentity, rolesOfSession, sessionClaims, sessionUser } =
-	await import('./context');
+const { effectiveRoles, requestIdentity, sessionClaims, sessionUser } = await import('./context');
+const { personalRolesOf, rolesOfSession } = await import('./services/oidc/sessionRoles');
 
 function session(sub: string, roles: unknown, impersonator?: OIDCSession): OIDCSession {
 	return {
@@ -21,6 +21,13 @@ describe('rolesOfSession', () => {
 	test('reads the known system roles from the claim', () => {
 		expect(rolesOfSession(session('a', ['admin', 'unknown']))).toEqual(['admin']);
 		expect(rolesOfSession(undefined)).toEqual([]);
+	});
+
+	test('keeps a person’s roles for their row, never the link role', () => {
+		expect(personalRolesOf(session('a', ['admin', 'chase', 'member']))).toEqual([
+			'admin',
+			'member'
+		]);
 	});
 });
 

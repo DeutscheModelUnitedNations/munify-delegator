@@ -11,7 +11,12 @@ import {
 } from '#api/services/authHelper/rules';
 import { liveWhere } from '#api/services/authHelper/callerFacts';
 import { apiError } from '#api/services/errors';
-import { callerUserId, assertAllowed } from '#api/services/authHelper/utils';
+import {
+	callerUserId,
+	assertAllowed,
+	actingUserId,
+	actingUserIdIfAny
+} from '#api/services/authHelper/utils';
 import { m } from '#lib/paraglide/messages';
 
 /**
@@ -39,7 +44,7 @@ export function registerReviewerSnippetAbilities() {
  * assistant's request leaves empty. Undefined for everybody else.
  */
 export function assistantSnippets({ ctx, facts }: RuleArgs) {
-	const userId = ctx.oidc.user?.sub;
+	const userId = actingUserIdIfAny(ctx);
 	if (!ctx.mcp || !userId) return undefined;
 	const reviewsHere = teamConferenceIds({ ctx, facts, roles: PAPER_ROLES });
 	if (reviewsHere === undefined) return undefined;
@@ -64,7 +69,7 @@ export async function assertCanUpdateReviewerSnippet({ ctx, id }: { ctx: ApiCont
  * snippets are text blocks for paper reviews. Returns the caller's user id, the snippet's owner.
  */
 export async function assertCanCreateReviewerSnippet(ctx: ApiContext) {
-	const callerId = ctx.mustBeLoggedIn().sub;
+	const callerId = actingUserId(ctx);
 	if (isSystemAdmin(ctx)) return { callerId };
 	const reviewsSomewhere = await db.query.conference.findFirst({
 		where: await teamConference({ ctx, permission: 'reviewPapers' }),

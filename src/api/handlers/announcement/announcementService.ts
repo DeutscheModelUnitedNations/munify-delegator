@@ -373,7 +373,16 @@ function outAnnouncements({ conferenceId, now }: { conferenceId: string; now: Da
 			attachments: {
 				orderBy: { position: 'asc' },
 				with: {
-					file: { columns: { id: true, key: true, fileName: true, mimeType: true, size: true } }
+					file: {
+						columns: {
+							id: true,
+							key: true,
+							fileName: true,
+							purpose: true,
+							mimeType: true,
+							size: true
+						}
+					}
 				}
 			}
 		}

@@ -83653,6 +83653,24 @@ export const schema = {
             "args": []
           },
           {
+            "name": "systemRoles",
+            "type": {
+              "kind": "NON_NULL",
+              "ofType": {
+                "kind": "LIST",
+                "ofType": {
+                  "kind": "NON_NULL",
+                  "ofType": {
+                    "name": "String",
+                    "kind": "SCALAR",
+                    "ofType": null
+                  }
+                }
+              }
+            },
+            "args": []
+          },
+          {
             "name": "duplicatesAsUser",
             "type": {
               "kind": "NON_NULL",
@@ -84947,6 +84965,14 @@ export const schema = {
             }
           },
           {
+            "name": "systemRoles",
+            "type": {
+              "kind": "ENUM",
+              "name": "SortingParameter",
+              "ofType": null
+            }
+          },
+          {
             "name": "THEN",
             "type": {
               "kind": "INPUT_OBJECT",
@@ -85582,6 +85608,14 @@ export const schema = {
             "type": {
               "kind": "INPUT_OBJECT",
               "name": "StringWhereInputArgument",
+              "ofType": null
+            }
+          },
+          {
+            "name": "systemRoles",
+            "type": {
+              "kind": "INPUT_OBJECT",
+              "name": "StringArrayWhereInputArgument",
               "ofType": null
             }
           },
