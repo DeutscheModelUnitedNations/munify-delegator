@@ -7,6 +7,7 @@
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { getFullTranslatedCountryNameFromISO3Code } from '#lib/utils/nationTranslationHelper.svelte.js';
 	import Fact from '../Fact.svelte';
+	import IdentityForm from '../IdentityForm.svelte';
 	import PersonForm from '../PersonForm.svelte';
 	import { addressFacts, type AddressPart } from '../personFacts';
 	import { foodIcon, genderIcon } from '../stages';
@@ -59,8 +60,15 @@
 	);
 
 	// `updateUser` changes one's own profile, or anybody's for a system admin; the care team corrects
-	// names and birthdays elsewhere (`updateUsersIdentityInfo`).
-	const canEdit = $derived(me.sub === userId || me.myOIDCRoles.includes('admin'));
+	// names and birthdays only (`updateUsersIdentityInfo`).
+	const own = $derived(me.sub === userId);
+	const canEdit = $derived(own || me.myOIDCRoles.includes('admin'));
+	const [identityLocked, canCorrect] = $derived(
+		await Promise.all([
+			own && client.query.ownIdentityLocked(),
+			!canEdit && client.query.canCorrectIdentity({ __args: { userId } })
+		])
+	);
 	let editing = $state(false);
 
 	const gender = $derived(genderOptions().find(({ value }) => value === user.gender)?.label);
@@ -140,13 +148,22 @@
 	{#snippet failed()}{/snippet}
 </svelte:boundary>
 
-{#if canEdit}
+{#if canEdit || canCorrect}
 	<button class="btn btn-sm btn-ghost mt-auto w-full" onclick={() => (editing = true)}>
 		<i aria-hidden="true" class="ph-duotone ph-note-pencil text-lg"></i>
-		{m.edit()}
+		{canEdit ? m.edit() : m.identityCorrect()}
 	</button>
 
-	<Modal bind:open={editing} title={m.personalData()} wide keepOpenOnBackdrop>
-		<PersonForm {userId} {user} ondone={() => (editing = false)} />
+	<Modal
+		bind:open={editing}
+		title={canEdit ? m.personalData() : m.identityCorrect()}
+		wide={canEdit}
+		keepOpenOnBackdrop
+	>
+		{#if canEdit}
+			<PersonForm {userId} {user} {identityLocked} ondone={() => (editing = false)} />
+		{:else}
+			<IdentityForm {userId} {user} ondone={() => (editing = false)} />
+		{/if}
 	</Modal>
 {/if}

@@ -291,6 +291,13 @@ bun run preview
     browser), `#lib/api/allRows`, ordered by columns that end in a unique one;
   - in a resolver working over all rows itself: `db.query` with `where: await allowed({ … })`, which
     has no limit.
+- **A request may answer at most `MAX_ROWS` rows (250,000, `src/api/limits.ts`), counted before it
+  runs**: every object counts one, a list its `limit` (1000 without one), each times the lists
+  around it. Without the limit one anonymous nested query took the server down, so never lift it.
+  A list inside a list always names its `limit`: the number of its kind in `LIST_LIMITS`
+  (`#lib/api/listLimits`, well above what a conference has); an export with large lists inside reads
+  `fetchAllNestedRows`. `scripts/queryRows.test.ts` counts every query of the app and names the one
+  that is too large. CHASE's link worker is bound by it too.
 - **Totals come from the API's count queries** (`implementCount({ table })` from `#api/rumble` in the
   handler → `client.subscribe.<plural>Count`, whose live half is the app's own), never from a loaded
   list's `length`. Wrap a live one in `liveCount` (`#lib/api/liveCount`) and read `current` in a
@@ -373,6 +380,10 @@ bun run preview
   `Date`) via `formFieldProxy`.
 - **Uploads**: `fileProxy` → `uploadFile` (`#lib/api/uploadFile`) → file id for the mutation. An
   untouched field yields `undefined` (keeps the file), `null` removes it. See `docs/architecture/files.md`.
+- **Web addresses go through `webAddressSchema`** (`#lib/schemata/webAddress`; forms:
+  `webAddressFieldSchema`): `http(s)` only, `https://` is put in front of a bare domain. A stored
+  address becomes an `href` through `webAddressOf`, never directly: `javascript:` would run in the
+  reader's session.
 - **Personal data uses rumble's scalars**: `PersonName`, `EmailAddress`, `PhoneNumber` (E.164),
   `Date` (calendar day, UTC midnight on the wire — convert pickers with `#lib/helpers/calendarDay`),
   `AddressInput` (libaddressinput, alpha-2; the user table keeps alpha-3, convert with
@@ -430,6 +441,12 @@ bun run preview
   logged (`account_action`, history tab) and mailed (`ACCOUNT_CHANGED`, always sent, holds the
   temporary password). Refused over MCP and while impersonating. oidc-mock ≥ 0.3 serves the Management
   API endpoints. `e2e/authorization/account-management.spec.ts`.
+- **Name and birthday are the team's once a person is registered** for a conference, a past one
+  included (`identityLocked`, `userPermissions.ts`; the waiting list does not count): `updateUser`
+  refuses another value (FORBIDDEN, an empty field may be filled in, unchanged ones pass), the
+  profile forms lock the fields (`ownIdentityLocked`, `#lib/helpers/identityLock`). Participant care
+  and project management correct them in the user card or the scanner (`updateUsersIdentityInfo`),
+  system admins anywhere. `e2e/authorization/identity-lock.spec.ts`.
 - Context: `src/api/context.ts` reads `event.locals.oidc`. Ability actions: `read`, `update`,
   `delete` (`src/api/rumble.ts`).
 - **Team roles** (`Admin`, `PROJECT_MANAGEMENT`, `PARTICIPANT_CARE`, `CONTENT_LEAD`, …) live in

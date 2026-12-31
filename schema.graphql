@@ -5804,6 +5804,8 @@ type Mutation {
     A file uploaded through `requestFileUpload` for the site plan of a place of this conference.
     """
     sitePlanFileId: ID
+
+    """An http(s) address."""
     websiteUrl: String
   ): Place!
 
@@ -7556,6 +7558,8 @@ type Mutation {
     A file uploaded through `requestFileUpload` for the site plan of a place of this conference.
     """
     sitePlanFileId: ID
+
+    """An http(s) address."""
     websiteUrl: String
   ): Place!
 
@@ -7636,6 +7640,8 @@ type Mutation {
     notes: String
     region: String
     street: String
+
+    """An http(s) address."""
     website: String
     zip: String
   ): School!
@@ -7694,7 +7700,7 @@ type Mutation {
   updateTeamMemberRole(id: ID!, role: TeamRoleEnum!): TeamMember!
 
   """
-  Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise.
+  Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise. Once registered for a conference, a person no longer gives themselves another name or birthday (FORBIDDEN): the team does (`updateUsersIdentityInfo`).
   """
   updateUser(address: AddressInput, apartment: String, birthday: Date, emergencyContacts: String, familyName: PersonName, foodPreference: FoodPreferenceEnum, gender: GenderEnum, givenName: PersonName, id: ID!, phone: PhoneNumber, pronouns: String, wantsJoinTeamInformation: Boolean, wantsToReceiveGeneralInformation: Boolean): User!
 
@@ -9198,6 +9204,11 @@ type Query {
   calendarTracks(limit: Int, offset: Int, orderBy: CalendarTrackOrderInputArgument, search: CalendarTrackSearchInputArgument, where: CalendarTrackWhereInputArgument): [CalendarTrack!]!
 
   """
+  Whether `updateUsersIdentityInfo` would let the caller correct this person, for showing the button.
+  """
+  canCorrectIdentity(userId: ID!): Boolean!
+
+  """
   Whether `startImpersonation` would let the caller act as this user, for showing the button.
   """
   canImpersonateUser(targetUserId: ID!): Boolean!
@@ -9781,6 +9792,11 @@ type Query {
     """Ignored; a new value makes the client ask again after a change."""
     revision: String
   ): [OpenEmailCount!]!
+
+  """
+  Whether the caller's name and birthday can only be changed by the team, as they are registered for a conference (`updateUser` refuses another value; a field still empty may be filled in). False for system admins and without a session.
+  """
+  ownIdentityLocked: Boolean!
 
   """
   The table the caller picks up their nametag at; `null` while they hold no visible seat. The seat stays hidden until the assignment is released, like everywhere else.

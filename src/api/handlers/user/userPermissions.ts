@@ -5,6 +5,7 @@ import { db } from '#api/db/db';
 import { ofParticipants } from '#api/db/participantRows';
 import {
 	caredForUser,
+	conferenceParticipantWithRegistration,
 	idIn,
 	isCaredForUser,
 	isSystemAdmin,
@@ -35,6 +36,7 @@ import { OIDC } from '#api/services/oidc/OIDC';
 import { logger } from '#lib/logger';
 import { apiError } from '#api/services/errors';
 import { normalizeEmailAddress } from '@m1212e/rumble';
+import { changedSettledFields, type Identity } from '#lib/helpers/identityLock';
 
 /**
  * What of a user's row a reader sees depends on how the reader relates to that row, and rumble
@@ -262,6 +264,43 @@ export async function assertCanUpdateUser({ ctx, id }: { ctx: ApiContext; id: st
 }
 
 /**
+ * Whether the name and birthday on user `id`'s profile are the team's to change, no longer the
+ * person's own: while they are registered for a conference, a past one included. The waiting list
+ * is no registration.
+ */
+export async function identityLocked(id: string) {
+	const registered = await db.query.conferenceParticipant.findFirst({
+		where: { userId: id, ...conferenceParticipantWithRegistration },
+		columns: { id: true }
+	});
+	return registered !== undefined;
+}
+
+/**
+ * Refuses (FORBIDDEN) a profile update giving a registered person (`identityLocked`) another name or
+ * birthday. System admins may; the care team corrects them through `assertCanManageUser`.
+ */
+export async function assertCanChangeIdentity({
+	ctx,
+	id,
+	changes
+}: {
+	ctx: ApiContext;
+	id: string;
+	changes: Identity;
+}) {
+	if (isSystemAdmin(ctx)) return;
+	const stored = await db.query.user.findFirst({
+		where: { id },
+		columns: { givenName: true, familyName: true, birthday: true }
+	});
+	if (!stored || changedSettledFields({ stored, changes }).length === 0) return;
+	if (await identityLocked(id)) {
+		throw apiError({ code: 'FORBIDDEN', message: m.identityLocked() });
+	}
+}
+
+/**
  * The signed-in person who watched the postal guide (or the payment guide). FORBIDDEN for an AI assistant and for whoever
  * impersonates: neither watches it for somebody else.
  */
@@ -274,6 +313,15 @@ export function assertCanCompletePostalGuide(ctx: Context) {
 	return userId;
 }
 
+/** Whether user `id` is in the caller's care, see `assertCanManageUser`. */
+export async function canManageUser({ ctx, id }: { ctx: Context; id: string }) {
+	const managed = await caredForUser(ctx);
+	const found = managed
+		? await db.query.user.findFirst({ where: { id, ...managed }, columns: { id: true } })
+		: undefined;
+	return found !== undefined;
+}
+
 /**
  * Refuses (NOT_FOUND) unless the user is in the caller's care (`isCaredForUser`: project
  * management and participant care of a conference the person takes part in or waits for, never
@@ -282,11 +330,7 @@ export function assertCanCompletePostalGuide(ctx: Context) {
  */
 export async function assertCanManageUser({ ctx, id }: { ctx: Context; id: string }) {
 	ctx.mustBeLoggedIn();
-	const managed = await caredForUser(ctx);
-	const found = managed
-		? await db.query.user.findFirst({ where: { id, ...managed }, columns: { id: true } })
-		: undefined;
-	if (!found) {
+	if (!(await canManageUser({ ctx, id }))) {
 		throw apiError({ code: 'NOT_FOUND', message: m.userNotFoundOrNotSupervised() });
 	}
 }

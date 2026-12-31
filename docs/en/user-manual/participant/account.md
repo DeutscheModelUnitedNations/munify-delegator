@@ -20,6 +20,8 @@ Under **Personal Data** DELEGATOR asks for:
 
 Apart from the pronouns, the apartment line and the newsletters, everything has to be filled in, the address as its country requires. If something is missing, you cannot send an application (see [What holds an application back](./registration#application-blockers)), and the next time you sign in you land here again. You change your name and your other details here only, not at the login service.
 
+Once you are registered for a conference, your name and **Birth Date** are locked, as age limits, consents and your certificate depend on them. If something is wrong, contact your conference's participant care, who will correct it. You still change everything else yourself.
+
 ## Sign-in details {#login-details}
 
 Next to your details, **Login information** lists what you sign in with: **Username**, **E-mail**, **Password**, **Passkeys** and **Authenticator App**, **Backup Codes** once you have set up a passkey or an app, and your **Connected Accounts** if you sign in through another account. Below them are your **User ID** and, if you have any, your **Rights**.

@@ -22,9 +22,11 @@
 		fields: Record<Exclude<keyof typeof PERSONAL_INFORMATION_FIELDS, 'birthday'>, N> & {
 			birthday: D;
 		};
+		/** Whether the reader may no longer change the birthday (`settledIdentityFields`). */
+		birthdayLocked?: boolean;
 	}
 
-	let { form, fields }: Props = $props();
+	let { form, fields, birthdayLocked = false }: Props = $props();
 </script>
 
 <FormDateTimeInput
@@ -33,6 +35,7 @@
 	label={m.birthDate()}
 	defaultYear={new Date(Date.now() - 13 * 365 * 24 * 60 * 60 * 1000).getFullYear()}
 	enableFutureDates={false}
+	disabled={birthdayLocked}
 />
 <FormSelect {form} name={fields.gender} label={m.gender()} options={genderOptions()} />
 <FormTextInput

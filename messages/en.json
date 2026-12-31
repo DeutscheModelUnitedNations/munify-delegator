@@ -3040,6 +3040,8 @@
 	"iconPickerShowingFirst": "Showing {count} of {total} icons, refine your search",
 	"idListTooLong": "At most {max} entries at once.",
 	"identityCheck": "Identity Check",
+	"identityCorrect": "Correct name and birth date",
+	"identityLocked": "You are registered for a conference, so only the team can change your name and birth date. Please contact participant care.",
 	"impersonation": "Impersonation",
 	"impersonationActive": "Impersonation active",
 	"impersonationAlreadyActive": "You are already acting as someone else. Stop that first.",

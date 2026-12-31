@@ -60,7 +60,7 @@ Gehört die Person nicht zur angezeigten Konferenz, steht oben ein Hinweis, dass
 
 Links steht in jedem Reiter, wer die Person ist: Flagge oder Symbol ihrer Rolle mit dem Gremium (fahre darüber für den Namen), Name, Pronomen und, solange sie keinen Platz hat, wie weit sie gekommen ist: **Warteliste**, **Angemeldet, nicht beworben**, **Beworben** oder **Kein Platz erhalten**. Darunter siehst du Telefonnummer, E-Mail-Adresse und **Notfallkontakte**, Geburtsdatum mit dem Alter zu Beginn der Konferenz (**minderjährig** ist hervorgehoben), Geschlecht, **Ernährungsweise**, **Schule**, **Betreuer\*innen** und **Adresse**, dann das Konto: **Anmeldename**, **Sprache der E-Mails**, **Konto angelegt** und die **Newsletter**, die die Person abonniert hat. Ein Klick auf eine Angabe kopiert sie (die **Adresse** mit dem Namen, wie auf einem Brief), Telefonnummer und E-Mail-Adresse rufen an oder schreiben und haben einen Knopf zum Kopieren. Was die Person nicht eingetragen hat, obwohl ihr es braucht, steht als **fehlt** da, und bei einer unvollständigen Adresse, welcher Teil fehlt. Auf einem schmalen Bildschirm stehen Name, Flagge und offene Formalitäten über den Reitern und die Angaben im Reiter **Person**.
 
-Die Angaben der Person ändert nur sie selbst in ihrem Konto. **Bearbeiten** siehst du nur auf deiner eigenen Karte oder als Administrator\*in. Die E-Mail-Adresse kommt vom Anmeldekonto und lässt sich hier nicht ändern. Namen und Geburtsdatum korrigiert die Teilnehmendenbetreuung beim Einlass im [Scanner](./formalities#scanner).
+Ihre Angaben ändert die Person selbst in ihrem Konto. Eine Ausnahme sind Name und Geburtsdatum: Sobald sie für eine Konferenz angemeldet ist, ändern sie nur noch die Teilnehmendenbetreuung und die Projektleitung, mit **Name und Geburtsdatum korrigieren** unten in der Spalte oder beim Einlass im [Scanner](./formalities#scanner). **Bearbeiten** siehst du nur auf deiner eigenen Karte oder als Administrator\*in. Die E-Mail-Adresse kommt vom Anmeldekonto und lässt sich hier nicht ändern.
 
 **Schule ändern** neben der Schule wählt eine bestehende Schule, trägt eine neue ein oder entfernt sie. Das ist die Schule dieser Person in dieser Konferenz. Sie zählt in den Zahlen pro Schule und in den [Schulregeln](./assignment) der Zuteilung. Der Name der Schule führt zu [ihrer Seite](#schools).
 
@@ -380,8 +380,8 @@ Teilnahmestatus, Betreuung und Schule bleiben bei der Person. Ohne **Plätze tau
 
 ### Angaben einer Person korrigieren
 
-- Name, Kontakt, Adresse, Ernährungsweise und Notfallkontakte ändert die Person selbst in ihrem Konto. Bitte sie darum. Administrator\*innen können sie auch in der Karte mit **Bearbeiten** ändern.
-- Namen und Geburtsdatum korrigiert die Teilnehmendenbetreuung beim Einlass im [Scanner](./formalities#scanner).
+- Kontakt, Adresse, Ernährungsweise und Notfallkontakte ändert die Person selbst in ihrem Konto. Bitte sie darum. Administrator\*innen können sie auch in der Karte mit **Bearbeiten** ändern.
+- Namen und Geburtsdatum einer angemeldeten Person korrigierst nur du als Teilnehmendenbetreuung oder Projektleitung: in ihrer Karte mit **Name und Geburtsdatum korrigieren** oder beim Einlass im [Scanner](./formalities#scanner). Lass dir im Zweifel ein Ausweisdokument zeigen.
 - Die Schule änderst du in der linken Spalte mit **Schule ändern** (Stiftsymbol).
 - Status und Unterlagen änderst du im Reiter **Formalitäten & Zugang**. Denk daran, dass das [E-Mails fällig machen](#user-card) kann.
 

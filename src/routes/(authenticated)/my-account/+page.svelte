@@ -19,6 +19,7 @@
 	import { client } from '#lib/api/rumbleClient/client';
 	import { getCurrentUser } from '#lib/state/currentUser.svelte.js';
 	import { buildUserFormValues, toUpdateUserArgs } from '#lib/api/userFormValues';
+	import { settledIdentityFields } from '#lib/helpers/identityLock';
 	import AddressSection from '#lib/components/form/AddressSection.svelte';
 	import { ADDRESS_FIELDS, addressRules } from '#lib/helpers/addressRules';
 	import { page } from '$app/state';
@@ -38,25 +39,29 @@
 
 	// Seeded once: this is the form's initial value, and re-reading the row while someone edits it
 	// would throw their changes away.
-	const stored = await client.query.user({
-		__args: { id: user.sub },
-		givenName: true,
-		familyName: true,
-		birthday: true,
-		phone: true,
-		street: true,
-		apartment: true,
-		zip: true,
-		city: true,
-		region: true,
-		country: true,
-		gender: true,
-		pronouns: true,
-		foodPreference: true,
-		emergencyContacts: true,
-		wantsToReceiveGeneralInformation: true,
-		wantsJoinTeamInformation: true
-	});
+	const [stored, identityLocked] = await Promise.all([
+		client.query.user({
+			__args: { id: user.sub },
+			givenName: true,
+			familyName: true,
+			birthday: true,
+			phone: true,
+			street: true,
+			apartment: true,
+			zip: true,
+			city: true,
+			region: true,
+			country: true,
+			gender: true,
+			pronouns: true,
+			foodPreference: true,
+			emergencyContacts: true,
+			wantsToReceiveGeneralInformation: true,
+			wantsJoinTeamInformation: true
+		}),
+		client.query.ownIdentityLocked()
+	]);
+	const lockedFields = identityLocked ? settledIdentityFields(stored ?? {}) : [];
 
 	const form = superForm(
 		defaults(
@@ -154,7 +159,7 @@
 							{m.legalNameDisclaimer()}
 						</p>
 						<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-							<PersonNameFields {form} fields={PERSON_NAME_FIELDS} />
+							<PersonNameFields {form} fields={PERSON_NAME_FIELDS} locked={lockedFields} />
 						</div>
 						<FormTextInput
 							{form}
@@ -173,7 +178,11 @@
 					<AddressSection {form} fields={ADDRESS_FIELDS} rules={address} />
 					<FormSection title={m.aboutYou()} icon="user">
 						<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-							<PersonalInformationFields {form} fields={PERSONAL_INFORMATION_FIELDS} />
+							<PersonalInformationFields
+								{form}
+								fields={PERSONAL_INFORMATION_FIELDS}
+								birthdayLocked={lockedFields.includes('birthday')}
+							/>
 						</div>
 					</FormSection>
 					<FormSection title={m.newsletters()} icon="envelope-open">

@@ -24,12 +24,15 @@ import {
 	type UserChanges
 } from './userService';
 import {
+	assertCanChangeIdentity,
 	assertCanCompletePostalGuide,
 	assertCanImpersonate,
 	assertCanManageUser,
 	assertCanUpdateNewsletterPreferences,
 	assertCanUpdateUser,
 	canImpersonate,
+	canManageUser,
+	identityLocked,
 	participationCountReadable,
 	deletableParticipation,
 	registerUserAbilities
@@ -117,7 +120,7 @@ const identityArgs = {
 
 mutationField('updateUser', {
 	description:
-		"Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise.",
+		"Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise. Once registered for a conference, a person no longer gives themselves another name or birthday (FORBIDDEN): the team does (`updateUsersIdentityInfo`).",
 	type: UserRef,
 	args: {
 		id: 'ID',
@@ -135,6 +138,7 @@ mutationField('updateUser', {
 	resolve: async ({ args: sent, context: ctx }) => {
 		const { id, changes } = validated({ args: sent, whole: profileArgsSchema });
 		await assertCanUpdateUser({ ctx, id });
+		await assertCanChangeIdentity({ ctx, id, changes });
 		await updateUser({ where: whereRows({ table: schema.user, filter: { id } }), changes });
 
 		// a completed or changed profile may now look like an account from before
@@ -200,6 +204,24 @@ mutationField('updateUsersIdentityInfo', {
 
 		return args.id;
 	}
+});
+
+queryField('ownIdentityLocked', {
+	description:
+		"Whether the caller's name and birthday can only be changed by the team, as they are registered for a conference (`updateUser` refuses another value; a field still empty may be filled in). False for system admins and without a session.",
+	type: 'Boolean',
+	resolve: async ({ context: ctx }) => {
+		const userId = ctx.oidc.user?.sub;
+		return !!userId && !ctx.hasRole('admin') && (await identityLocked(userId));
+	}
+});
+
+queryField('canCorrectIdentity', {
+	description:
+		'Whether `updateUsersIdentityInfo` would let the caller correct this person, for showing the button.',
+	type: 'Boolean',
+	args: { userId: 'ID' },
+	resolve: ({ args, context: ctx }) => canManageUser({ ctx, id: args.userId })
 });
 
 mutationField('completePostalGuide', {

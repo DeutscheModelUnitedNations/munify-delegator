@@ -20,6 +20,8 @@ Unter **Persönliche Daten** fragt DELEGATOR:
 
 Bis auf die Pronomen, den Adresszusatz und die Newsletter muss alles ausgefüllt sein, die Adresse so, wie es das Land verlangt. Fehlt etwas, kannst du keine Bewerbung abschicken (siehe [Was die Bewerbung aufhält](./registration#application-blockers)), und beim nächsten Anmelden landest du wieder hier. Deinen Namen und deine übrigen Daten änderst du nur hier, nicht beim Anmeldedienst.
 
+Sobald du für eine Konferenz angemeldet bist, sind dein Name und dein **Geburtsdatum** gesperrt, denn daran hängen Altersgrenzen, Einwilligungen und dein Zertifikat. Stimmt etwas nicht, wende dich an die Teilnehmendenbetreuung deiner Konferenz, sie korrigiert es. Alles andere änderst du weiterhin selbst.
+
 ## Anmeldedaten {#login-details}
 
 Rechts neben deinen Daten stehen unter **Anmeldeinformationen** die Daten, mit denen du dich anmeldest: **Anmeldename**, **E-Mail**, **Passwort**, **Passkeys** und **Authenticator-App**, sobald du einen Passkey oder eine App eingerichtet hast auch **Backup-Codes**, und deine **Verknüpfte Konten**, falls du dich über ein anderes Konto anmeldest. Darunter stehen deine **Benutzer-ID** und, falls du welche hast, deine **Rechte**.
