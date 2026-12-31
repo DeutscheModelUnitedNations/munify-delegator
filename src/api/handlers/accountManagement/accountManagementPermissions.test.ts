@@ -5,12 +5,18 @@ vi.mock('$app/env/private', () => ({
 	DATABASE_POOL_SIZE: 1,
 	REDIS_URL: undefined
 }));
-vi.mock('#api/db/db', () => ({ db: {} }));
+const { findUser } = vi.hoisted(() => ({ findUser: vi.fn() }));
+vi.mock('#api/db/db', () => ({ db: { query: { user: { findFirst: findUser } } }, schema: {} }));
 vi.mock('#api/rumble', () => ({ abilities: {} }));
 // the rules and impersonation's rule reach the provider's setup; this only needs the caller
-vi.mock('#api/services/authHelper/rules', () => ({}));
+vi.mock('#api/services/authHelper/rules', () => ({
+	assertTeamPermission: async () => {},
+	hasTeamPermission: async () => true,
+	isSystemAdmin: () => false,
+	participatesIn: () => ({})
+}));
 vi.mock('#api/services/authHelper/callerFacts', () => ({}));
-vi.mock('#api/handlers/user/userPermissions', () => ({}));
+vi.mock('#api/handlers/user/userPermissions', () => ({ lookedAfterBy: () => ({}) }));
 let configured = true;
 // the provider's refusal as `providerAccount` throws it; the module is mocked whole
 const { GoneOrRefused } = vi.hoisted(() => ({
@@ -31,7 +37,9 @@ vi.mock('#api/services/oidc/providerAccount', () => ({
 	ProviderAccountError: GoneOrRefused,
 	providerSystemRoles: () => providerRoles()
 }));
-const { inPersonCaller, systemRolesAtProvider } = await import('./accountManagementPermissions');
+import type { ApiContext } from '#api/rumble';
+const { assertCanManageAccount, inPersonCaller, systemRolesAtProvider } =
+	await import('./accountManagementPermissions');
 
 const ada = { sub: 'ada' };
 
@@ -86,5 +94,49 @@ describe('systemRolesAtProvider', () => {
 		configured = false;
 		providerRoles = async () => ['admin'];
 		expect(await systemRolesAtProvider('ada')).toBe('none');
+	});
+});
+
+describe('assertCanManageAccount', () => {
+	/** Care acting on Ada's login, who is in their care or not. */
+	function managing({ reached = true, assistant = false } = {}) {
+		findUser.mockResolvedValue(reached ? ada : undefined);
+		const care = { sub: 'care' };
+		const ctx = {
+			oidc: { user: care },
+			mcp: assistant ? { conferenceId: 'c1' } : undefined,
+			mustBeLoggedIn: () => care
+		};
+		return assertCanManageAccount({
+			// TYPE-SAFETY-EXCEPTION: the check reads only who the caller is; the rules are mocked.
+			ctx: ctx as unknown as ApiContext,
+			conferenceId: 'c1',
+			userId: 'ada'
+		});
+	}
+
+	test('answers who acts and on whom', async () => {
+		configured = true;
+		providerRoles = async () => [];
+		await expect(managing()).resolves.toEqual({ actorId: 'care', person: ada });
+	});
+
+	test('refuses an assistant, and a person out of reach', async () => {
+		await expect(managing({ assistant: true })).rejects.toMatchObject({
+			extensions: { code: 'FORBIDDEN' }
+		});
+		await expect(managing({ reached: false })).rejects.toMatchObject({
+			extensions: { code: 'NOT_FOUND' }
+		});
+	});
+
+	test('refuses a system role holder, and while the provider cannot say', async () => {
+		configured = true;
+		providerRoles = async () => ['admin'];
+		await expect(managing()).rejects.toMatchObject({ extensions: { code: 'NOT_FOUND' } });
+		providerRoles = async () => {
+			throw new Error('down');
+		};
+		await expect(managing()).rejects.toMatchObject({ extensions: { code: 'CONFLICT' } });
 	});
 });

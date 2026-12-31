@@ -53,7 +53,7 @@ const reportingApiReport = z.object({
 	})
 });
 
-export interface CspViolation {
+interface CspViolation {
 	directive: string;
 	/** Scheme and host of what was blocked, or the keyword the browser names (`inline`, `eval`). */
 	blocked: string;
