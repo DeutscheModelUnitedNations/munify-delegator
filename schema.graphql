@@ -9524,11 +9524,6 @@ type Query {
   ): StatisticsResult!
 
   """
-  Where a conference's postal documents are: not sent, on their way, possibly lost, arrived. Current, unlike the figures of `getConferenceStatistics`. For any member of its team, only aggregates; refused with FORBIDDEN for anybody else.
-  """
-  getPostalShipmentStatistics(conferenceId: ID!): StatisticsResultPostalShipments!
-
-  """
   The draft's committee template against the committees, as the workspace's committee tab shows it: a row per slot (agenda item pages one per agenda item number), each committee's page state or what is missing, and per committee how many of its own pages are published. `editGuide` in the conference (FORBIDDEN otherwise).
   """
   guideCommitteeMatrix(conferenceId: ID!): GuideCommitteeMatrixView!
@@ -11425,7 +11420,7 @@ type StatisticsMessagesPerKindMessages {
 }
 
 """
-A conference's statistics dashboard. Every block is computed whatever the query selects, all from the same views.
+A conference's statistics dashboard. Only the blocks the query selects are computed, those that share a view from the same rows.
 """
 type StatisticsResult {
   """
@@ -11472,6 +11467,11 @@ type StatisticsResult {
 
   """How far postal registration and payment are. Ignores the filter."""
   postalPaymentProgress: StatisticsResultPostalPaymentProgress!
+
+  """
+  Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.
+  """
+  postalShipments: StatisticsResultPostalShipments!
 
   """
   When the figures were last recomputed; they lag the data by up to that long. Null before the first refresh.

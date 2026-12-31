@@ -11633,12 +11633,6 @@ export type Query = {
     filter?: StatsFilter | null | undefined
   }) => StatisticsResult,
   /**
-   * Where a conference's postal documents are: not sent, on their way, possibly lost, arrived. Current, unlike the figures of `getConferenceStatistics`. For any member of its team, only aggregates; refused with FORBIDDEN for anybody else.
-   */
-  getPostalShipmentStatistics: (p: {
-    conferenceId: ID
-  }) => StatisticsResultPostalShipments,
-  /**
    * One page of a team table (participants, waiting list, team, schools), searched, filtered, sorted and - within the group `query.path` names - grouped by the backend. Answers the rows' ids; the page reads them through the ordinary queries. Each table is for the team permission its page asks for (FORBIDDEN otherwise): participant care for all but the team, which is the team admins'. Columns the caller may not read of a row (a teammate's address) count as empty. Not live: the page asks again when the rows it shows change.
    */
   dataTablePage: (p: {
@@ -13356,7 +13350,7 @@ export type StatisticsMessagesPerKindMessages = {
 };
 
 /**
- * A conference's statistics dashboard. Every block is computed whatever the query selects, all from the same views.
+ * A conference's statistics dashboard. Only the blocks the query selects are computed, those that share a view from the same rows.
  */
 export type StatisticsResult = {
   /**
@@ -13431,6 +13425,10 @@ export type StatisticsResult = {
    * How far postal registration and payment are. Ignores the filter.
    */
   postalPaymentProgress: () => StatisticsResultPostalPaymentProgress,
+  /**
+   * Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.
+   */
+  postalShipments: () => StatisticsResultPostalShipments,
   /**
    * The money on its way: transfers said to be made and not received yet. Current; ignores the filter.
    */

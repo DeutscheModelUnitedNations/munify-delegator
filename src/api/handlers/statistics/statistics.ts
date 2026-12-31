@@ -2,31 +2,8 @@ import { queryField, enumType, objectType } from '#api/rumble';
 import { db } from '#api/db/db';
 import { assertFindFirstExists } from '#api/services/rows';
 import { assertCanReadStatistics } from './statisticsPermissions';
-import type { StatsFilterType } from './statisticsFilters';
-import {
-	addressesOf,
-	ageStatisticsOf,
-	committeeFillRatesOf,
-	countdownsOf,
-	dietOf,
-	genderOf,
-	nationalityDistributionOf,
-	paperStatsOf,
-	postalPaymentProgressOf,
-	registrationStatisticsOf,
-	registrationTimelineOf,
-	roleBasedOf,
-	roleWishesOf,
-	schoolStatsOf,
-	supervisorStatsOf,
-	waitingListOf
-} from './statisticsViews';
-import { rolePopularityOf } from './rolePopularity';
-import { statisticsRefreshedAt, statisticsRowsOf, type StatisticsRows } from './statisticsData';
-import { zipCoordinates } from './zipCoordinates';
-import { messageStatsOf, messageStatsType } from './messageTypes';
-import { paymentTransferStatsOf, postalShipmentStatsOf } from './shipmentStats';
-import { paymentTransferRowsOf, postalLostAfterDaysOf, postalShipmentRowsOf } from './shipmentData';
+import { statisticsRowsOf } from './statisticsData';
+import { messageStatsType } from './messageTypes';
 import {
 	committeeFillRate,
 	countdownsType,
@@ -37,7 +14,6 @@ import {
 	roleWishStats,
 	seatsType
 } from './registrationTypes';
-import { offeredSeatsOf } from '#api/handlers/conference/conferenceService';
 import {
 	addressesType,
 	ageStatsType,
@@ -54,6 +30,7 @@ import {
 	supervisorStatsType,
 	waitingListStats
 } from './progressTypes';
+import { statisticsOf } from './statisticsBlocks';
 
 // The statistics are aggregations over every registration of a conference, served from
 // materialized views rather than computed per request. The `refresh-statistics` job
@@ -67,17 +44,9 @@ const StatsFilterEnum = enumType('StatsFilter', {
 	values: ['ALL', 'APPLIED', 'NOT_APPLIED', 'APPLIED_WITH_ROLE', 'APPLIED_WITHOUT_ROLE']
 });
 
-/** What the blocks of the statistics are computed from; each view's rows are loaded once. */
-interface StatisticsSource {
-	conferenceId: string;
-	conference: { startConference: Date; applicationDeadline: Date };
-	filter: StatsFilterType;
-	rows: StatisticsRows;
-}
-
 const StatisticsResult = objectType('StatisticsResult', {
 	description:
-		"A conference's statistics dashboard. Every block is computed whatever the query selects, all from the same views.",
+		"A conference's statistics dashboard. Only the blocks the query selects are computed, those that share a view from the same rows.",
 	fields: {
 		refreshedAt: {
 			type: 'DateTime',
@@ -157,6 +126,11 @@ const StatisticsResult = objectType('StatisticsResult', {
 			type: postalPaymentProgressType,
 			description: 'How far postal registration and payment are. Ignores the filter.'
 		},
+		postalShipments: {
+			type: postalShipmentsType,
+			description:
+				'Where the postal documents are: not sent, on their way, possibly lost, arrived. Current; ignores the filter.'
+		},
 		paymentTransfers: {
 			type: paymentTransfersType,
 			description:
@@ -173,84 +147,6 @@ const StatisticsResult = objectType('StatisticsResult', {
 		}
 	}
 });
-
-/** Every block of the dashboard. */
-async function statisticsOf({ conferenceId, conference, filter, rows }: StatisticsSource) {
-	const [
-		people,
-		delegations,
-		roleApplications,
-		ages,
-		addresses,
-		wishes,
-		popularity,
-		committeeFill,
-		registrationDays,
-		schools,
-		waitingList,
-		participantStatus,
-		papers
-	] = await Promise.all([
-		rows.people(),
-		rows.delegations(),
-		rows.roleApplications(),
-		rows.ages(),
-		rows.addresses(),
-		rows.roleWishes(),
-		rows.popularityRoles(),
-		rows.committeeFill(),
-		rows.registrationDays(),
-		rows.schools(),
-		rows.waitingList(),
-		rows.participantStatus(),
-		rows.papers()
-	]);
-	const [refreshedAt, seats, transfers, messages] = await Promise.all([
-		statisticsRefreshedAt(),
-		offeredSeatsOf(conferenceId),
-		paymentTransferRowsOf(conferenceId),
-		messageStatsOf(rows)
-	]);
-	return {
-		refreshedAt,
-		countdowns: countdownsOf({ conference }),
-		seats,
-		registered: registrationStatisticsOf({ people, delegations, roleApplications, filter }),
-		age: ageStatisticsOf({ ages, filter }),
-		diet: dietOf({ people, filter }),
-		gender: genderOf({ people, filter }),
-		addresses: addressesOf({ addresses, filter }).map((address) => ({
-			...address,
-			...(address.country !== null
-				? zipCoordinates({ country: address.country, zipPrefix: address.zipPrefix })
-				: undefined)
-		})),
-		roleBased: roleBasedOf({ people, delegations, filter }),
-		roleWishes: roleWishesOf({ wishes, filter }),
-		rolePopularity: rolePopularityOf({ ...popularity, wishes, filter }).map(
-			({ role, ...counts }) => ({
-				roleId: role.id,
-				kind: role.kind,
-				nationAlpha3Code: role.nationAlpha3Code,
-				nationAlpha2Code: role.nation?.alpha2Code ?? null,
-				name: role.kind === 'NATION' ? null : role.name,
-				abbreviation: role.abbreviation,
-				icon: role.icon,
-				...counts
-			})
-		),
-		committeeFillRates: committeeFillRatesOf(committeeFill),
-		registrationTimeline: registrationTimelineOf({ days: registrationDays, filter }),
-		nationalityDistribution: nationalityDistributionOf({ addresses, filter }),
-		schoolStats: schoolStatsOf({ schools, filter }),
-		waitingList: waitingListOf(waitingList),
-		supervisorStats: supervisorStatsOf(people),
-		postalPaymentProgress: postalPaymentProgressOf(participantStatus),
-		paymentTransfers: paymentTransferStatsOf({ rows: transfers }),
-		paperStats: paperStatsOf(papers),
-		messages
-	};
-}
 
 queryField('getConferenceStatistics', {
 	description:
@@ -280,23 +176,5 @@ queryField('getConferenceStatistics', {
 			filter: args.filter ?? 'ALL',
 			rows: statisticsRowsOf(args.conferenceId)
 		});
-	}
-});
-
-// A field of its own: it reads a row per participant from the tables, not the views, and every
-// field of an object is worked out before rumble picks those asked for. As a block of the
-// dashboard, each of the page's tiles would wait for it.
-queryField('getPostalShipmentStatistics', {
-	description:
-		"Where a conference's postal documents are: not sent, on their way, possibly lost, arrived. Current, unlike the figures of `getConferenceStatistics`. For any member of its team, only aggregates; refused with FORBIDDEN for anybody else.",
-	type: postalShipmentsType,
-	args: { conferenceId: 'ID' },
-	resolve: async ({ args: { conferenceId }, context: ctx }) => {
-		await assertCanReadStatistics({ ctx, conferenceId });
-		const [rows, lostAfterDays] = await Promise.all([
-			postalShipmentRowsOf(conferenceId),
-			postalLostAfterDaysOf(conferenceId)
-		]);
-		return postalShipmentStatsOf({ rows, lostAfterDays });
 	}
 });

@@ -13,7 +13,7 @@ const member: WaitingAccess = { isAdmin: false, roles: ['MEMBER'], canSeePaperHu
 const answer = {
 	openDuplicates: [{ id: 'd1' }, { id: 'd2' }],
 	schoolSuggestions: [],
-	lostPost: { possiblyLost: 3 },
+	lostPost: { postalShipments: { possiblyLost: 3 } },
 	waitingList: 4,
 	failedEmails: [{ id: 'f1' }],
 	openEmails: [
