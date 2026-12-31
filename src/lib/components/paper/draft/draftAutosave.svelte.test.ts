@@ -78,6 +78,32 @@ describe('DraftAutosave', () => {
 		cleanup();
 	});
 
+	test('restoring hands over nested content an editor can clone', () => {
+		interface NestedDraft {
+			savedAt: number;
+			content: { preamble: { id: string }[] };
+		}
+		const content = { preamble: [{ id: 'clause-1' }] };
+		localStorage.setItem(KEY, JSON.stringify({ savedAt: Date.now(), content }));
+		const cloned: NestedDraft['content'][] = [];
+		let draft!: ReturnType<typeof createDraftAutosave<NestedDraft, NestedDraft['content']>>;
+		const cleanup = $effect.root(() => {
+			draft = createDraftAutosave<NestedDraft, NestedDraft['content']>({
+				storageKey: KEY,
+				options: {
+					readContent: () => undefined,
+					toDraft: (value, savedAt) => ({ content: value, savedAt }),
+					// As the resolution editor's `replaceResolution` does
+					applyDraft: (saved) => cloned.push(structuredClone(saved.content))
+				}
+			});
+		});
+		draft.restore();
+		expect(cloned).toEqual([content]);
+		expect(draft.showRecoveryModal).toBe(false);
+		cleanup();
+	});
+
 	test('restore without a draft only closes the modal', () => {
 		const { draft, applied, cleanup } = setup({ value: undefined });
 		draft.showRecoveryModal = true;
