@@ -32,14 +32,6 @@ describe('statisticsQuery', () => {
 		expect(query).not.toContain('registered');
 	});
 
-	it('asks for the postal documents with the formalities alone', () => {
-		const query = statisticsQuery({ schema, blocks: ['formalities'] });
-		expect(query).toMatch(
-			/getPostalShipmentStatistics\(conferenceId: \$conferenceId\) \{ expected/
-		);
-		expect(statisticsQuery({ schema, blocks: ['papers'] })).not.toContain('getPostalShipment');
-	});
-
 	it('offers every block of the dashboard, so a new one is not missed', () => {
 		const result = schema.getType('StatisticsResult');
 		if (!isObjectType(result)) throw new Error('no StatisticsResult');

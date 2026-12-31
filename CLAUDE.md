@@ -242,6 +242,8 @@ bun run preview
     **A masked non-null column cannot be selected** — the query errors for a masked reader; only
     select it where the reader may see it. A column condition matches only rows exposing the
     column, so user searches selecting `email` filter with `EMAIL_READABLE` (`#lib/api/readableEmail`).
+- **Costly fields of an `objectType` answer with a function**: rumble (≥ 1.1) calls it only when the
+  field is asked for; plain values are worked out either way (`statisticsBlocks.ts`).
 - Endpoint `src/routes/api/graphql/+server.ts` (`r.handle`), SSR and MCP call `r.execute`.
   `register.ts` loads every handler and builds the schema. New fields need a **dev server restart** (schema built at module init; the client is
   regenerated on start).
@@ -513,7 +515,7 @@ bun run preview
   Papers are versioned with reviews. **What is on its way** is the payer's and sender's word:
   `transferReportedAt` and `postalSentAt` (`reportPostalSent`, supervisors for their students);
   `postalArrivedAt` is set by the first scan or postal status, never by them; shown live in the
-  statistics (`getPostalShipmentStatistics`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
+  statistics (`postalShipments`, `paymentTransfers`), see "In the post" in `postal-scans.md`.
 - **Review drafts** (`#api/handlers/paperReviewDraft/`, `paper_review_draft`): an AI assistant
   prepares a review over MCP (`upsertPaperReviewDraft`, Markdown → TipTap in `reviewMarkdown.ts`,
   unmatched quotes from `quoteCheck.ts`), the reviewer sends it in the app. One draft per paper and

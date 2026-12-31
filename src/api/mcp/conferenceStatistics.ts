@@ -23,7 +23,7 @@ export const STATISTICS_BLOCKS = {
 	seats: ['seats', 'committeeFillRates', 'rolePopularity', 'roleWishes'],
 	people: ['age', 'nationalityDistribution', 'schoolStats'],
 	dietAndGender: ['diet', 'gender'],
-	formalities: ['postalPaymentProgress', 'paymentTransfers'],
+	formalities: ['postalPaymentProgress', 'postalShipments', 'paymentTransfers'],
 	papers: ['paperStats'],
 	messages: ['messages']
 } as const satisfies Record<string, readonly string[]>;
@@ -58,9 +58,6 @@ export const statisticsInputSchema = z.object({
 			'Which registrations the blocks that follow the filter count (applied, with a role, …); the formalities, papers, messages, waiting list and fill rates ignore it.'
 		)
 });
-
-/** The query field of the postal documents, which the formalities block asks for too. */
-const SHIPMENTS_FIELD = 'getPostalShipmentStatistics';
 
 /** How deep a block's selection goes; the dashboard's types are shallow. */
 const MAX_DEPTH = 4;
@@ -119,15 +116,7 @@ export function statisticsQuery({
 		const nested = readableSelection({ type: named });
 		return nested ? [`${name} ${nested}`] : [];
 	});
-	// The postal documents are a query field of their own, read from the tables (`statistics.ts`)
-	const shipments = schema.getQueryType()?.getFields()[SHIPMENTS_FIELD];
-	const shipmentsType = shipments && getNamedType(shipments.type);
-	const shipmentFigures =
-		blocks.includes('formalities') && isObjectType(shipmentsType)
-			? readableSelection({ type: shipmentsType })
-			: undefined;
 	return `query McpStatistics($conferenceId: ID!, $filter: StatsFilter) {
 	getConferenceStatistics(conferenceId: $conferenceId, filter: $filter) { ${selections.join(' ')} }
-	${shipmentFigures ? `${SHIPMENTS_FIELD}(conferenceId: $conferenceId) ${shipmentFigures}` : ''}
 }`;
 }
