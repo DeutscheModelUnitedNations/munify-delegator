@@ -267,6 +267,93 @@ test('co-delegates see each other’s names and email addresses, no other contac
 	expect(emails.every((m) => m.user.email)).toBe(true);
 });
 
+test('a column a reader may not see answers no filter, sort or count either', async ({
+	browser
+}) => {
+	const head = await (await browser.newContext()).newPage();
+	const member = await (await browser.newContext()).newPage();
+	const headClaims = makeTestUser('authz-oracle-head');
+	await loginAs(head, headClaims);
+	const memberClaims = makeTestUser('authz-oracle-member');
+	await loginAs(member, memberClaims);
+
+	const created = await gql(
+		head,
+		`mutation ($c: ID!) { createDelegation(conferenceId: $c) { id entryCode } }`,
+		{ c: E2E_CONFERENCE_ID }
+	);
+	const delegation = created.data?.createDelegation as { id: string; entryCode: string };
+	expect(delegation?.entryCode, JSON.stringify(created)).toBeTruthy();
+	const joined = await gql(
+		member,
+		`mutation ($c: ID!, $code: String!) {
+			createDelegationMember(conferenceId: $c, entryCode: $code) { id }
+		}`,
+		{ c: E2E_CONFERENCE_ID, code: delegation.entryCode }
+	);
+	expect(joined.errors, JSON.stringify(joined)).toBeUndefined();
+
+	const headId = headClaims.preferred_username;
+	const ownId = memberClaims.preferred_username;
+	const ids = async (query: string, variables: Record<string, unknown>) => {
+		const result = await gql(member, query, variables);
+		expect(result.errors, JSON.stringify(result)).toBeUndefined();
+		return (result.data?.users as { id: string }[]).map((user) => user.id);
+	};
+
+	// The member reads the head's name, so the row itself is there for them ...
+	expect(
+		await ids(`query ($id: ID!) { users(where: { id: { eq: $id } }) { id } }`, { id: headId })
+	).toEqual([headId]);
+	// ... but a condition on a column they may not read of it matches only where they may: asking
+	// "born before 2100?" or "has a phone number?" of a co-delegate would otherwise tell the
+	// birthday and the number by trying values.
+	const both = { ids: [headId, ownId] };
+	expect(
+		await ids(
+			`query ($ids: [ID!]!) {
+				users(where: { id: { in: $ids }, birthday: { lt: "2100-01-01" } }) { id }
+			}`,
+			both
+		)
+	).toEqual([ownId]);
+	expect(
+		await ids(
+			`query ($ids: [ID!]!) { users(where: { id: { in: $ids }, phone: { like: "+%" } }) { id } }`,
+			both
+		)
+	).toEqual([ownId]);
+
+	// The same through a relation, and in the count of what matches.
+	const throughRelation = await gql(
+		member,
+		`query ($d: ID!) {
+			delegationMembers(where: { delegationId: { eq: $d }, user: { birthday: { lt: "2100-01-01" } } }) {
+				user { id }
+			}
+			delegationMembersCount(
+				where: { delegationId: { eq: $d }, user: { phone: { like: "+%" } } }
+			)
+		}`,
+		{ d: delegation.id }
+	);
+	expect(throughRelation.errors, JSON.stringify(throughRelation)).toBeUndefined();
+	expect(throughRelation.data).toEqual({
+		delegationMembers: [{ user: { id: ownId } }],
+		delegationMembersCount: 1
+	});
+
+	// Sorting by such a column would tell who is older: refused while it is hidden on some rows.
+	const sorted = await gql(
+		member,
+		`query ($ids: [ID!]!) {
+			users(where: { id: { in: $ids } }, orderBy: { birthday: asc }) { id }
+		}`,
+		both
+	);
+	expectRefused(sorted, /sort by `birthday`/);
+});
+
 test('a team coordinator cannot hand out project management', async ({ page }) => {
 	await loginAs(page, fixedTestUser(E2E_TEAM_COORDINATOR_ID));
 
