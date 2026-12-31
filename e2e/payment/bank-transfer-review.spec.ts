@@ -64,7 +64,7 @@ test('participant care decides a review case: one of two people paid', async ({ 
 
 	const res = await page.request.post('/api/graphql', {
 		data: {
-			query: `query { paymentTransactions(where: { id: { eq: "${E2E_BANK_DECIDE_REFERENCE}" } }) { recievedAt paymentFor { participant { paymentStatus } } } }`
+			query: `query { paymentTransactions(where: { id: { eq: "${E2E_BANK_DECIDE_REFERENCE}" } }) { recievedAt paymentFor(limit: 50) { participant { paymentStatus } } } }`
 		}
 	});
 	const body = await res.json();

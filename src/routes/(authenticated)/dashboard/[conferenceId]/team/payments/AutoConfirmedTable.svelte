@@ -44,7 +44,7 @@
 				givenName: true,
 				familyName: true,
 				paymentTransactionsReferences: {
-					__args: { where: { paymentTransactionId: { in: ids } } },
+					__args: { where: { paymentTransactionId: { in: ids } }, limit: 100 },
 					paymentTransactionId: true
 				}
 			})

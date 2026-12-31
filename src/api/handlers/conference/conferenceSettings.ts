@@ -8,6 +8,7 @@ import { LAYOUT_DOCUMENTS, documentLayoutSchema } from '#lib/helpers/documentLay
 import type { AgeLimits } from '#lib/helpers/plausibilityRules';
 import { ageLimitSchema } from '#lib/schemata/ageLimit';
 import { bicSchema, ibanSchema } from '#lib/schemata/bankAccount';
+import { webAddressSchema } from '#lib/schemata/webAddress';
 
 /** The checks of the conference settings, kept apart from the database so they are unit tested. */
 
@@ -60,6 +61,11 @@ export const conferenceSettingSchemas = {
 		.string()
 		.length(3, { error: () => m.currencyMustBe3Characters() })
 		.nullish(),
+	website: webAddressSchema,
+	linkToPreparationGuide: webAddressSchema,
+	linkToTeamWiki: webAddressSchema,
+	linkToServicesPage: webAddressSchema,
+	linkToPaperInbox: webAddressSchema,
 	iban: ibanSchema().nullish(),
 	bic: bicSchema().nullish()
 };

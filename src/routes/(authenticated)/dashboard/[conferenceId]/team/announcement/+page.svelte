@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { toast } from 'svelte-sonner';
 	import { untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages';
@@ -33,7 +34,7 @@
 			client.subscribe.surveyQuestions({
 				__args: { where: { conferenceId: { eq: conferenceId } } },
 				title: true,
-				options: { title: true }
+				options: { __args: { limit: LIST_LIMITS.surveyOptions }, title: true }
 			})
 		])
 	);

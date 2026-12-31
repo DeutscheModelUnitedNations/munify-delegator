@@ -1,7 +1,8 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { logger } from '#lib/logger';
 	import { toast } from 'svelte-sonner';
-	import { fetchAllRows } from '#lib/api/allRows';
+	import { fetchAllNestedRows, fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
 	import { downloadCSV } from '#lib/utils/downloadHelpers';
@@ -30,10 +31,13 @@
 		givenName: true,
 		familyName: true
 	} as const;
-	const supervisorNames = { user: { givenName: true, familyName: true } } as const;
+	const supervisorNames = {
+		__args: { limit: LIST_LIMITS.supervisors },
+		user: { givenName: true, familyName: true }
+	} as const;
 
 	function fetchNationDelegations() {
-		return fetchAllRows((page) =>
+		return fetchAllNestedRows((page) =>
 			client.query.delegations({
 				__args: {
 					where: {
@@ -46,6 +50,7 @@
 				id: true,
 				assignedRole: { nation: { alpha3Code: true } },
 				members: {
+					__args: { limit: LIST_LIMITS.delegationMembers },
 					id: true,
 					user: exportUser,
 					assignedCommittee: { name: true },
@@ -56,7 +61,7 @@
 	}
 
 	function fetchNsaDelegations() {
-		return fetchAllRows((page) =>
+		return fetchAllNestedRows((page) =>
 			client.query.delegations({
 				__args: {
 					where: {
@@ -68,7 +73,12 @@
 				},
 				id: true,
 				assignedRole: { name: true },
-				members: { id: true, user: exportUser, supervisors: supervisorNames }
+				members: {
+					__args: { limit: LIST_LIMITS.delegationMembers },
+					id: true,
+					user: exportUser,
+					supervisors: supervisorNames
+				}
 			})
 		);
 	}

@@ -142,7 +142,7 @@ test('an admin splits a delegation into two single-member delegations', async ({
 					page,
 					`query {
 						delegationMembers(where: { conference: { id: { eq: "${E2E_CONFERENCE_ID}" } }, user: { id: { in: ${userIds} } } }) {
-							delegation { id members { id } }
+							delegation { id members(limit: 50) { id } }
 						}
 					}`
 				);

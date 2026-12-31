@@ -111,7 +111,7 @@ test('a reader of the conference papers gets neither earlier versions, reviews n
 	// every version there is to read, and the reviews of it: one version, no review
 	const versions = await gql(
 		page,
-		`query ($id: ID!) { paper(id: $id) { versions { id version reviews { id } } } }`,
+		`query ($id: ID!) { paper(id: $id) { versions(limit: 50) { id version reviews(limit: 50) { id } } } }`,
 		{ id }
 	);
 	expect(versions.errors, JSON.stringify(versions)).toBeUndefined();
@@ -183,7 +183,7 @@ test('the delegation and its supervisors keep what they read of their own papers
 	const result = await gql(
 		page,
 		`query ($id: ID!) {
-			paper(id: $id) { id status versions(orderBy: { version: asc }) { id status reviews { id } } }
+			paper(id: $id) { id status versions(limit: 50, orderBy: { version: asc }) { id status reviews(limit: 50) { id } } }
 		}`,
 		{ id: E2E_PAPERS_SUBMITTED_PAPER_ID }
 	);
@@ -204,7 +204,7 @@ test('the author still reads every version of their paper, with its reviews', as
 	const result = await gql(
 		page,
 		`query ($id: ID!) {
-			paper(id: $id) { status versions(orderBy: { version: asc }) { id reviews { id } } }
+			paper(id: $id) { status versions(limit: 50, orderBy: { version: asc }) { id reviews(limit: 50) { id } } }
 		}`,
 		{ id: E2E_PAPERS_SUBMITTED_PAPER_ID }
 	);

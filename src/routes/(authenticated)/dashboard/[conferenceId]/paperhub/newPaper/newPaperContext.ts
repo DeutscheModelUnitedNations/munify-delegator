@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { defaults } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { error } from '@sveltejs/kit';
@@ -26,10 +27,15 @@ export async function fetchNewPaperContext({
 	const [delegationMembers, conferenceAgendaItems] = await Promise.all([
 		client.subscribe.delegationMembers({
 			__args: {
-				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
+				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } },
+				limit: LIST_LIMITS.own
 			},
 			id: true,
-			assignedCommittee: { id: true, name: true, agendaItems: { id: true, title: true } },
+			assignedCommittee: {
+				id: true,
+				name: true,
+				agendaItems: { __args: { limit: LIST_LIMITS.agendaItems }, id: true, title: true }
+			},
 			delegation: {
 				id: true,
 				assignedRole: { kind: true, name: true, nation: { alpha3Code: true } }

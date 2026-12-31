@@ -71,7 +71,7 @@ test('an admin can create a survey question and add an option to it', async ({ p
 	// Confirm it actually persisted rather than only rendering optimistically.
 	const res = await page.request.post('/api/graphql', {
 		data: {
-			query: `query { surveyQuestions(where: { conferenceId: { eq: "${E2E_CONFERENCE_ID}" }, title: { eq: "${surveyTitle}" } }) { title options { title upperLimit } } }`
+			query: `query { surveyQuestions(where: { conferenceId: { eq: "${E2E_CONFERENCE_ID}" }, title: { eq: "${surveyTitle}" } }) { title options(limit: 50) { title upperLimit } } }`
 		}
 	});
 	const question = (await res.json())?.data?.surveyQuestions?.[0];

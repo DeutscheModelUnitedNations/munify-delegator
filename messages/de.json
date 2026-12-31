@@ -3040,6 +3040,8 @@
 	"iconPickerShowingFirst": "{count} von {total} Icons, grenze die Suche weiter ein",
 	"idListTooLong": "Höchstens {max} Einträge auf einmal.",
 	"identityCheck": "Identitätsprüfung",
+	"identityCorrect": "Name und Geburtsdatum korrigieren",
+	"identityLocked": "Du bist für eine Konferenz angemeldet. Deinen Namen und dein Geburtsdatum kann deshalb nur noch das Team ändern. Wende dich dafür an die Teilnehmendenbetreuung.",
 	"impersonation": "Stellvertretung",
 	"impersonationActive": "Stellvertretung aktiv",
 	"impersonationAlreadyActive": "Du handelst bereits stellvertretend für eine andere Person. Beende das zuerst.",

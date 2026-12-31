@@ -106,6 +106,13 @@ export const adminUserFormSchema = userFormFields
 	.omit({ wantsToReceiveGeneralInformation: true, wantsJoinTeamInformation: true })
 	.superRefine(checkAddress);
 
+/** Name and birthday alone, as participant care corrects them. */
+export const identityFormSchema = userFormFields.pick({
+	given_name: true,
+	family_name: true,
+	birthday: true
+});
+
 /** A field of the profile `userFormSchema` judges, named the way the form names it. */
 export type ProfileField = keyof typeof userFormFields.shape;
 

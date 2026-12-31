@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { countsInPaperStatistics } from '#lib/helpers/paperStatistics';
 	import { resolve } from '$app/paths';
 	import { groupPapersByCommittee } from '#lib/helpers/papersByCommittee';
@@ -57,7 +58,7 @@
 				name: true,
 				abbreviation: true,
 				agendaItems: {
-					__args: { orderBy: { createdAt: 'asc' } },
+					__args: { orderBy: { createdAt: 'asc' }, limit: LIST_LIMITS.agendaItems },
 					title: true,
 					reviewHelpStatus: true
 				}
@@ -115,7 +116,13 @@
 				nation: { alpha2Code: true, alpha3Code: true }
 			}
 		},
-		versions: { createdAt: true, status: true, editedByTeam: true, reviews: { id: true } }
+		versions: {
+			__args: { limit: LIST_LIMITS.paperVersions },
+			createdAt: true,
+			status: true,
+			editedByTeam: true,
+			reviews: { __args: { limit: LIST_LIMITS.versionReviews }, id: true }
+		}
 	} as const;
 
 	function fetchIntroductionPapers() {

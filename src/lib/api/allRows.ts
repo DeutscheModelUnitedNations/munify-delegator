@@ -10,23 +10,43 @@ import { asCount } from './queryHelpers';
 /** How many rows one request asks for. */
 export const ROWS_PER_REQUEST = 500;
 
+/** The same for rows that bring lists of their own along, which count towards the API's `maxRows`. */
+export const NESTED_ROWS_PER_REQUEST = 50;
+
 /** What a page of a list is asked with. Its query needs a fixed order ending in a unique column. */
 export interface PageArgs {
 	limit: number;
 	offset: number;
 }
 
-/** Every row of a list, once (an export): one page after the other until one comes back short. */
-export async function fetchAllRows<Row>(
-	fetchPage: (page: PageArgs) => Promise<readonly Row[]>
-): Promise<Row[]> {
+type FetchPage<Row> = (page: PageArgs) => Promise<readonly Row[]>;
+
+/** Reads one page after the other until one comes back short. */
+async function readPages<Row>({
+	fetchPage,
+	size
+}: {
+	fetchPage: FetchPage<Row>;
+	size: number;
+}): Promise<Row[]> {
 	const rows: Row[] = [];
-	for (let offset = 0; ; offset += ROWS_PER_REQUEST) {
-		const page = await fetchPage({ limit: ROWS_PER_REQUEST, offset });
+	for (let offset = 0; ; offset += size) {
+		const page = await fetchPage({ limit: size, offset });
 		rows.push(...page);
-		if (page.length < ROWS_PER_REQUEST) return rows;
+		if (page.length < size) return rows;
 	}
 }
+
+/** Every row of a list, once (an export). */
+export const fetchAllRows = <Row>(fetchPage: FetchPage<Row>) =>
+	readPages({ fetchPage, size: ROWS_PER_REQUEST });
+
+/**
+ * `fetchAllRows` for rows with large lists within them (delegations with their members and those
+ * members' supervisors), in pages small enough for the API's `maxRows`.
+ */
+export const fetchAllNestedRows = <Row>(fetchPage: FetchPage<Row>) =>
+	readPages({ fetchPage, size: NESTED_ROWS_PER_REQUEST });
 
 /**
  * The pages holding `total` rows, with room for at least half a page more: rows added while the list

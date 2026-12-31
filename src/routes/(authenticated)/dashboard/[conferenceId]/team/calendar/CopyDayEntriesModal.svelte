@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { logger } from '#lib/logger';
 	import ActionModal from '#lib/components/ActionModal.svelte';
 	import TargetDayField from './TargetDayField.svelte';
@@ -57,8 +58,8 @@
 						color: true,
 						placeId: true,
 						room: true,
-						surveyOptions: { id: true },
-						tracks: { id: true }
+						surveyOptions: { __args: { limit: LIST_LIMITS.entrySurveyOptions }, id: true },
+						tracks: { __args: { limit: LIST_LIMITS.calendarTracks }, id: true }
 					}
 				}),
 				client.query.calendarTracks({

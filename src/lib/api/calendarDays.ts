@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** What the schedule shows of a day: its tracks and entries */
@@ -6,15 +7,17 @@ export const calendarDayFields = {
 	name: true,
 	date: true,
 	tracks: {
+		__args: { limit: LIST_LIMITS.calendarTracks },
 		id: true,
 		name: true,
 		description: true,
 		sortOrder: true,
 		// whose seats the track is for, which the dashboard's next entries follow
-		committees: { id: true },
-		conferenceRoles: { id: true }
+		committees: { __args: { limit: LIST_LIMITS.trackSeats }, id: true },
+		conferenceRoles: { __args: { limit: LIST_LIMITS.trackSeats }, id: true }
 	},
 	entries: {
+		__args: { limit: LIST_LIMITS.calendarEntries },
 		id: true,
 		startTime: true,
 		endTime: true,
@@ -34,7 +37,7 @@ export const calendarDayFields = {
 			sitePlanFile: { url: true }
 		},
 		room: true,
-		tracks: { id: true }
+		tracks: { __args: { limit: LIST_LIMITS.calendarTracks }, id: true }
 	}
 } as const;
 
@@ -42,7 +45,8 @@ export const calendarDayFields = {
 export function calendarDaysOf(conferenceId: string) {
 	return {
 		where: { conferenceId: { eq: conferenceId } },
-		orderBy: { date: 'asc' as const }
+		orderBy: { date: 'asc' as const },
+		limit: LIST_LIMITS.calendarDays
 	};
 }
 

@@ -8109,6 +8109,9 @@ export type Mutation = {
     longitude?: Float | null | undefined,
     directions?: String | null | undefined,
     info?: String | null | undefined,
+    /**
+     * An http(s) address.
+     */
     websiteUrl?: String | null | undefined,
     /**
      * A file uploaded through `requestFileUpload` for the site plan of a place of this conference.
@@ -8132,6 +8135,9 @@ export type Mutation = {
     longitude?: Float | null | undefined,
     directions?: String | null | undefined,
     info?: String | null | undefined,
+    /**
+     * An http(s) address.
+     */
     websiteUrl?: String | null | undefined,
     /**
      * A file uploaded through `requestFileUpload` for the site plan of a place of this conference.
@@ -8307,6 +8313,9 @@ export type Mutation = {
      * An Auslandsschule, whose guaranteed seats are limited by `conference.maxGuaranteedSeatsPerForeignSchool`.
      */
     isForeignSchool?: Boolean | null | undefined,
+    /**
+     * An http(s) address.
+     */
     website?: String | null | undefined,
     contactName?: PersonName | null | undefined,
     contactEmail?: EmailAddress | null | undefined,
@@ -8737,7 +8746,7 @@ export type Mutation = {
     conferenceId: ID
   }) => User,
   /**
-   * Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise.
+   * Changes the given fields of a profile; the others stay as they are. `null` clears the apartment or the pronouns, and leaves every field a profile always has as it is. The fields are judged by the rules the profile forms use (INVALID_INPUT). Everybody changes their own profile, a system admin anybody's; NOT_FOUND otherwise. Once registered for a conference, a person no longer gives themselves another name or birthday (FORBIDDEN): the team does (`updateUsersIdentityInfo`).
    */
   updateUser: (p: {
     id: ID,
@@ -11849,6 +11858,16 @@ export type Query = {
     conferenceId: ID,
     emails: String[]
   }) => EmailStatusResult[],
+  /**
+   * Whether the caller's name and birthday can only be changed by the team, as they are registered for a conference (`updateUser` refuses another value; a field still empty may be filled in). False for system admins and without a session.
+   */
+  ownIdentityLocked: Boolean,
+  /**
+   * Whether `updateUsersIdentityInfo` would let the caller correct this person, for showing the button.
+   */
+  canCorrectIdentity: (p: {
+    userId: ID
+  }) => Boolean,
   /**
    * Whether `startImpersonation` would let the caller act as this user, for showing the button.
    */

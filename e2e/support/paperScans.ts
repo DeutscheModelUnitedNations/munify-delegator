@@ -35,8 +35,8 @@ export async function paperOf({
 				conferenceId: { eq: "${who.conferenceId}" }, userId: { eq: "${who.userId}" }
 			}) {
 				termsAndConditions
-				postalScans { source fields file { fileName } }
-				agreementDetails { field state source }
+				postalScans(limit: 50) { source fields file { fileName } }
+				agreementDetails(limit: 50) { field state source }
 			}
 		}`
 	);

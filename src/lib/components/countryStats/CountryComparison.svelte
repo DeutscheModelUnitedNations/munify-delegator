@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Tab from '#lib/components/tabs/Tab.svelte';
 	import Tabs from '#lib/components/tabs/Tabs.svelte';
@@ -27,7 +28,11 @@
 	const conference = $derived(
 		await client.subscribe.conference({
 			__args: { id: conferenceId },
-			committees: { name: true, roles: { nation: { alpha3Code: true } } }
+			committees: {
+				__args: { limit: LIST_LIMITS.committees },
+				name: true,
+				roles: { __args: { limit: LIST_LIMITS.committeeRoles }, nation: { alpha3Code: true } }
+			}
 		})
 	);
 

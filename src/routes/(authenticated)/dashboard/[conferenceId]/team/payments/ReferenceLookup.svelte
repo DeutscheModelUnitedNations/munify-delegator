@@ -5,6 +5,7 @@
 	searched for is in the URL (`searchValue`), so other parts of the page link here.
 -->
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { logger } from '#lib/logger';
 	import { getLocale } from '#lib/paraglide/runtime';
 	import {
@@ -77,7 +78,7 @@
 				id: true,
 				// only this conference's status, not every one the person ever had
 				conferenceParticipants: {
-					__args: { where: { conferenceId: { eq: conferenceId } } },
+					__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.own },
 					id: true,
 					paymentStatus: true
 				},

@@ -60,7 +60,7 @@ If the person is not part of the conference shown, a note at the top says that t
 
 On the left, whichever tab is open, you see who the person is: the flag or icon of their role with the committee (hover for the name), name, pronouns and, until they have a seat, how far they have come: **Waiting list**, **Registered, not applied**, **Applied** or **No seat**. Below are the phone number, email address and **Emergency Contacts**, birth date with the age when the conference starts (**under age** is highlighted), gender, **Diet**, **School**, **Supervisors** and **Address**, then the account: **Username**, **Email language**, **Account created** and the **Newsletter** subscriptions. A click on a detail copies it (the **Address** with the name, as on a letter), the phone number and the email address call or write and have a button to copy. What the person did not enter although you need it reads **missing**, and for an incomplete address it says which part. On a narrow screen the name, flag and open formalities are above the tabs and the details in the **Person** tab.
 
-Only the person changes their details, in their account. You see **Edit** only on your own card or as an administrator. The email address comes from the sign-in account and cannot be changed here. Participant Care corrects names and birth dates at the entrance in the [scanner](./formalities#scanner).
+The person changes their details themselves, in their account. Name and birth date are the exception: once they are registered for a conference, only participant care and project management change them, with **Correct name and birth date** at the bottom of the column or at the entrance in the [scanner](./formalities#scanner). You see **Edit** only on your own card or as an administrator. The email address comes from the sign-in account and cannot be changed here.
 
 **Change school** next to the school picks an existing school, enters a new one or removes it. This is the person's school in this conference. It counts in the numbers per school and in the assignment's [school rules](./assignment). The school's name leads to [its page](#schools).
 
@@ -380,8 +380,8 @@ Participant status, supervisors and school stay with the person. Without **Switc
 
 ### Correcting a person's details
 
-- The person changes their name, contact details, address, diet and emergency contacts themselves in their account. Ask them to. Administrators can also change them in the card with **Edit**.
-- Participant Care corrects names and birth dates at the entrance in the [scanner](./formalities#scanner).
+- The person changes their contact details, address, diet and emergency contacts themselves in their account. Ask them to. Administrators can also change them in the card with **Edit**.
+- The name and birth date of a registered person are corrected only by you as participant care or project management: in their card with **Correct name and birth date** or at the entrance in the [scanner](./formalities#scanner). If in doubt, ask for an ID document.
 - You change the school in the left column with **Change school** (pencil).
 - You change statuses and documents in the **Formalities & access** tab. Remember that this can [make emails due](#user-card).
 

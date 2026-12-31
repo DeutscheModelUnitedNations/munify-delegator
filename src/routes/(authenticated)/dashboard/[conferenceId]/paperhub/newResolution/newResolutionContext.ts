@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { defaults } from 'sveltekit-superforms';
 import { zod4 } from 'sveltekit-superforms/adapters';
 import { error } from '@sveltejs/kit';
@@ -24,7 +25,8 @@ export async function fetchNewResolutionContext({
 	const [delegationMembers, conferenceAgendaItems, conference] = await Promise.all([
 		client.subscribe.delegationMembers({
 			__args: {
-				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
+				where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } },
+				limit: LIST_LIMITS.own
 			},
 			id: true,
 			assignedCommittee: {
@@ -32,7 +34,7 @@ export async function fetchNewResolutionContext({
 				name: true,
 				abbreviation: true,
 				resolutionHeadline: true,
-				agendaItems: { id: true, title: true }
+				agendaItems: { __args: { limit: LIST_LIMITS.agendaItems }, id: true, title: true }
 			},
 			delegation: {
 				id: true,

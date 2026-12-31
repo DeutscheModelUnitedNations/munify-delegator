@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { untrack } from 'svelte';
 	import { customRoleRow } from './customRoles';
 	import { nonStateActorRow } from './nonStateActors';
@@ -33,7 +34,8 @@
 			client.subscribe.committees({
 				__args: {
 					where: { conferenceId: { eq: conferenceId } },
-					orderBy: { createdAt: 'asc' }
+					orderBy: { createdAt: 'asc' },
+					limit: LIST_LIMITS.committees
 				},
 				id: true,
 				name: true,
@@ -41,7 +43,10 @@
 				numOfSeatsPerDelegation: true,
 				regionalBaseline: true,
 				regionalBaselineTargets: true,
-				roles: { nation: { alpha2Code: true, alpha3Code: true } }
+				roles: {
+					__args: { limit: LIST_LIMITS.committeeRoles },
+					nation: { alpha2Code: true, alpha3Code: true }
+				}
 			}),
 			client.subscribe.conferenceRoles({
 				__args: {
@@ -61,14 +66,15 @@
 			client.subscribe.conferenceRoles({
 				__args: {
 					where: { conferenceId: { eq: conferenceId }, kind: { eq: 'CUSTOM' } },
-					orderBy: { createdAt: 'asc' }
+					orderBy: { createdAt: 'asc' },
+					limit: 400
 				},
 				id: true,
 				name: true,
 				description: true,
 				icon: true,
 				seatAmount: true,
-				assignedSingleParticipants: { id: true }
+				assignedSingleParticipants: { __args: { limit: LIST_LIMITS.roleHolders }, id: true }
 			}),
 			client.query.seatPlanningAssignments({
 				__args: { conferenceId },

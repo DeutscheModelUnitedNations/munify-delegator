@@ -1,5 +1,6 @@
 import { parse } from 'graphql';
 import { z } from 'zod';
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { feedEvents } from './feedEvents';
 
 /**
@@ -9,23 +10,27 @@ import { feedEvents } from './feedEvents';
 
 export const SCHEDULE = parse(/* GraphQL */ `
 	query CalendarFeed($conferenceId: ID!, $userId: ID!) {
-		conferences(where: { id: { eq: $conferenceId } }) {
+		conferences(where: { id: { eq: $conferenceId } }, limit: 1) {
 			id
 			title
 			timezone
 		}
-		calendarDays(where: { conferenceId: { eq: $conferenceId } }) {
+		calendarDays(
+			where: { conferenceId: { eq: $conferenceId } }
+			orderBy: { date: asc }
+			limit: ${LIST_LIMITS.calendarDays}
+		) {
 			id
-			tracks {
+			tracks(limit: ${LIST_LIMITS.calendarTracks}) {
 				id
-				committees {
+				committees(limit: ${LIST_LIMITS.trackSeats}) {
 					id
 				}
-				conferenceRoles {
+				conferenceRoles(limit: ${LIST_LIMITS.trackSeats}) {
 					id
 				}
 			}
-			entries {
+			entries(limit: ${LIST_LIMITS.calendarEntries}) {
 				id
 				name
 				description
@@ -33,7 +38,7 @@ export const SCHEDULE = parse(/* GraphQL */ `
 				endTime
 				room
 				updatedAt
-				tracks {
+				tracks(limit: ${LIST_LIMITS.calendarTracks}) {
 					id
 				}
 				place {
@@ -47,6 +52,7 @@ export const SCHEDULE = parse(/* GraphQL */ `
 		}
 		delegationMembers(
 			where: { participant: { conferenceId: { eq: $conferenceId }, userId: { eq: $userId } } }
+			limit: ${LIST_LIMITS.own}
 		) {
 			id
 			assignedCommittee {
@@ -61,6 +67,7 @@ export const SCHEDULE = parse(/* GraphQL */ `
 		}
 		singleParticipants(
 			where: { participant: { conferenceId: { eq: $conferenceId }, userId: { eq: $userId } } }
+			limit: ${LIST_LIMITS.own}
 		) {
 			id
 			assignedRole {

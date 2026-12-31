@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { modalFocus } from '#lib/helpers/modalFocus';
 	import type { Snippet } from 'svelte';
 	import Flag from '#lib/components/Flag.svelte';
@@ -37,11 +38,12 @@
 			client.subscribe.conference({
 				__args: { id: conferenceId },
 				committees: {
+					__args: { limit: LIST_LIMITS.committees },
 					id: true,
 					abbreviation: true,
 					name: true,
 					numOfSeatsPerDelegation: true,
-					roles: { id: true }
+					roles: { __args: { limit: LIST_LIMITS.committeeRoles }, id: true }
 				},
 				roles: roleFields
 			}),

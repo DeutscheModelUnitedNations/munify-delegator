@@ -283,6 +283,11 @@ mutationField('updateConference', {
 					conferenceSettingSchemas.registrationDeadlineGracePeriodMinutes,
 				postalLostAfterDays: conferenceSettingSchemas.postalLostAfterDays,
 				feeAmount: conferenceSettingSchemas.feeAmount,
+				website: conferenceSettingSchemas.website,
+				linkToPreparationGuide: conferenceSettingSchemas.linkToPreparationGuide,
+				linkToTeamWiki: conferenceSettingSchemas.linkToTeamWiki,
+				linkToServicesPage: conferenceSettingSchemas.linkToServicesPage,
+				linkToPaperInbox: conferenceSettingSchemas.linkToPaperInbox,
 				iban: conferenceSettingSchemas.iban,
 				bic: conferenceSettingSchemas.bic,
 				currency: conferenceSettingSchemas.currency

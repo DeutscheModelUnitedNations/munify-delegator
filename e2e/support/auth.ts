@@ -178,8 +178,8 @@ async function completeMandatoryProfile(page: Page, claims: TestUserClaims): Pro
 	// apart by name (e.g. multiple delegation members in one table) still can - see
 	// delegation-member-management.spec.ts. Every field is overwritten, since a pre-seeded user
 	// (fixedTestUser fixtures) can already hold an invalid value.
-	await page.locator('input[name="given_name"]').fill(claims.given_name);
-	await page.locator('input[name="family_name"]').fill(claims.family_name);
+	await fillUnlessLocked({ page, name: 'given_name', value: claims.given_name });
+	await fillUnlessLocked({ page, name: 'family_name', value: claims.family_name });
 	await page.locator('input[name="phone"]').fill('+4917612345678');
 	await page.locator('input[name="street"]').fill('Teststraße 1');
 	await page.locator('input[name="zip"]').fill('24103');
@@ -195,7 +195,7 @@ async function completeMandatoryProfile(page: Page, claims: TestUserClaims): Pro
 		typeof claims.birthdate === 'string'
 			? claims.birthdate
 			: `${new Date().getFullYear() - 17}-05-05`;
-	await page.locator('input[name="birthday"]').fill(birthday);
+	await fillUnlessLocked({ page, name: 'birthday', value: birthday });
 	await page.locator('select[name="foodPreference"]').selectOption('VEGAN');
 	// formsnap generates a random `id` per field (`useId()`), so fields are selected by `name`.
 	await page.locator('select[name="gender"]').selectOption('NO_STATEMENT');
@@ -212,6 +212,20 @@ async function completeMandatoryProfile(page: Page, claims: TestUserClaims): Pro
 	}
 	await saveButton.click();
 	await page.waitForURL((url) => new URL(url).pathname !== beforePath, { timeout: 15_000 });
+}
+
+/** Name and birthday are locked for a persona registered for a conference (`ownIdentityLocked`). */
+async function fillUnlessLocked({
+	page,
+	name,
+	value
+}: {
+	page: Page;
+	name: string;
+	value: string;
+}) {
+	const input = page.locator(`input[name="${name}"]`);
+	if (await input.isEnabled()) await input.fill(value);
 }
 
 /**

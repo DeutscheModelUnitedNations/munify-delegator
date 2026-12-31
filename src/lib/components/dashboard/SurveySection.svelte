@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { slide } from 'svelte/transition';
 	import DashboardSection from './DashboardSection.svelte';
@@ -31,6 +32,7 @@
 				deadline: true,
 				showSelectionOnDashboard: true,
 				options: {
+					__args: { limit: LIST_LIMITS.surveyOptions },
 					id: true,
 					title: true,
 					description: true,

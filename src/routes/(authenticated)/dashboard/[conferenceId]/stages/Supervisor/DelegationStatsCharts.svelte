@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { m } from '#lib/paraglide/messages';
 	import { participantFacingStatus } from '#lib/helpers/administrativeStatus';
 	import { client, type AdministrativeStatusEnum } from '#lib/api/rumbleClient/client';
@@ -21,6 +22,7 @@
 					user: {
 						birthday: true,
 						conferenceParticipants: {
+							__args: { limit: LIST_LIMITS.conferencesOfPerson },
 							termsAndConditions: true,
 							guardianConsent: true,
 							mediaConsent: true,
@@ -31,7 +33,7 @@
 					delegation: {
 						id: true,
 						assignedRole: { id: true },
-						papers: { id: true, status: true }
+						papers: { __args: { limit: LIST_LIMITS.papersOfDelegation }, id: true, status: true }
 					}
 				}
 			}),

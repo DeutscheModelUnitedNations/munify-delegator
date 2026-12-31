@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { toast } from 'svelte-sonner';
 	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
@@ -43,7 +44,7 @@
 				id: true,
 				name: true,
 				abbreviation: true,
-				agendaItems: { id: true, title: true }
+				agendaItems: { __args: { limit: LIST_LIMITS.agendaItems }, id: true, title: true }
 			}),
 			fetchAllRows((page) =>
 				client.query.singleParticipants({

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { fetchAllRows } from '#lib/api/allRows';
 	import { client } from '#lib/api/rumbleClient/client';
 	import { m } from '#lib/paraglide/messages';
@@ -59,6 +60,7 @@
 				id: true,
 				assignedRole: { nation: { alpha3Code: true } },
 				members: {
+					__args: { limit: LIST_LIMITS.delegationMembers },
 					id: true,
 					user: listedUser,
 					assignedCommittee: { abbreviation: true }
@@ -80,7 +82,7 @@
 				},
 				id: true,
 				assignedRole: { name: true },
-				members: { id: true, user: listedUser }
+				members: { __args: { limit: LIST_LIMITS.delegationMembers }, id: true, user: listedUser }
 			})
 		);
 	}

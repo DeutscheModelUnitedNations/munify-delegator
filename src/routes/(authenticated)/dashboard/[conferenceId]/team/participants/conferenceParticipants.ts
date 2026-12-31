@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** The columns every participant table row needs, whatever the registration type. */
@@ -66,13 +67,18 @@ export async function fetchConferenceParticipants({
 			user: participantUser
 		}),
 		client.subscribe.conferenceSupervisors({
-			__args: throughParticipant,
+			// the largest page the table shows (`PAGE_SIZES`)
+			__args: { ...throughParticipant, limit: 250 },
 			plansOwnAttendenceAtConference: true,
 			school: { name: true },
 			supervisedDelegationMembers: {
+				__args: { limit: LIST_LIMITS.supervised },
 				delegation: { assignedRoleId: true }
 			},
-			supervisedSingleParticipants: { assignedRole: { id: true } },
+			supervisedSingleParticipants: {
+				__args: { limit: LIST_LIMITS.supervised },
+				assignedRole: { id: true }
+			},
 			user: participantUser
 		}),
 		client.subscribe.singleParticipants({

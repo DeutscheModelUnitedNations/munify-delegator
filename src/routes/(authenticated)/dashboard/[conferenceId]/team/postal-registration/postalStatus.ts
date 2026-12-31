@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** The status fields the postal registration shows and changes. */
@@ -21,7 +22,10 @@ export async function fetchPostalStatus({
 	userId: string;
 }) {
 	const statuses = await client.query.conferenceParticipants({
-		__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
+		__args: {
+			where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } },
+			limit: LIST_LIMITS.own
+		},
 		...postalStatusFields
 	});
 	return statuses.at(0) ?? null;

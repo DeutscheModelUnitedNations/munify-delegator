@@ -88,7 +88,7 @@ test('a delegate writes a new working paper in the resolution editor and submits
 		page,
 		`query ($d: ID!) {
 			papers(where: { delegationId: { eq: $d }, type: { eq: WORKING_PAPER } }) {
-				id type status versions { version content }
+				id type status versions(limit: 50) { version content }
 			}
 		}`,
 		{ d: E2E_PAPER_DELEGATION_ID }

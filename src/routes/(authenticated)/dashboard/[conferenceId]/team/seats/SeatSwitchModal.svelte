@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { errorToastMessage } from '#lib/utils/toast';
 	import { client } from '#lib/api/rumbleClient/client';
 	import Modal from '#lib/components/Modal.svelte';
@@ -33,10 +34,15 @@
 
 	function fetchDelegations(ids: string[]) {
 		return client.subscribe.delegations({
-			__args: { where: { id: { in: ids } } },
+			__args: { where: { id: { in: ids } }, limit: LIST_LIMITS.seatedDelegations },
 			id: true,
 			assignedRole: { kind: true, name: true, nation: { alpha3Code: true } },
-			members: { id: true, isHeadDelegate: true, user: { givenName: true, familyName: true } }
+			members: {
+				__args: { limit: LIST_LIMITS.delegationMembers },
+				id: true,
+				isHeadDelegate: true,
+				user: { givenName: true, familyName: true }
+			}
 		});
 	}
 

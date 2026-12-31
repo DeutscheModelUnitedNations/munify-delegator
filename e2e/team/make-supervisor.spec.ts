@@ -78,7 +78,7 @@ test('participant care makes a delegate too old for a delegation its supervisor'
 					user {
 						id
 					}
-					supervisedDelegationMembers {
+					supervisedDelegationMembers(limit: 50) {
 						user {
 							id
 						}

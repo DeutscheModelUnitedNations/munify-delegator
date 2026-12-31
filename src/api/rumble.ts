@@ -8,6 +8,7 @@ import { graphqlLogger } from '#lib/logger';
 import { databaseRuleError } from './services/errors';
 import { createResolverFailureLog } from './services/requestFailure';
 import { db } from './db/db';
+import { MAX_ROWS } from './limits';
 import { context, type Context } from './context';
 import { instanceSignals, publisher, subscriber, type TableAction } from './instanceSignals';
 import { announceThrough } from './pubsub';
@@ -61,9 +62,7 @@ export const r = await rumble<typeof db, ApiContext, Action, RequestEvent>({
 	limits: {
 		// the paper hub's papers by committee name each paper's nation seven levels down
 		maxDepth: 7,
-		// counts every list with its limit, multiplied with those around it: with a default limit of
-		// 1000, no list within a list would be allowed
-		maxRows: null
+		maxRows: MAX_ROWS
 	},
 	apiDocs: dev,
 	exposeErrors: dev,

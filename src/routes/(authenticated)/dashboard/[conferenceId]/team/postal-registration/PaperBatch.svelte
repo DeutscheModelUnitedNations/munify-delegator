@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { LIST_LIMITS } from '#lib/api/listLimits';
 	import { onMount } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { toast } from 'svelte-sonner';
@@ -55,7 +56,10 @@
 	/** A person's status row, with their name, to propose against. */
 	async function participant({ userId }: { userId: string }) {
 		const [row] = await client.query.conferenceParticipants({
-			__args: { where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } } },
+			__args: {
+				where: { conferenceId: { eq: conferenceId }, userId: { eq: userId } },
+				limit: LIST_LIMITS.own
+			},
 			userId: true,
 			termsAndConditions: true,
 			guardianConsent: true,

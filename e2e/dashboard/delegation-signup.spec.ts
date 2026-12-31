@@ -135,7 +135,7 @@ test('a head delegate can set preferences and complete their delegation signup',
 
 	const res = await headPage.request.post('/api/graphql', {
 		data: {
-			query: `query { delegations(where: { entryCode: { eq: "${entryCode}" } }) { applied appliedForRoles { id } } }`
+			query: `query { delegations(where: { entryCode: { eq: "${entryCode}" } }) { applied appliedForRoles(limit: 50) { id } } }`
 		}
 	});
 	const json = await res.json();

@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 import { confirmedLinkedAccounts } from '#lib/helpers/linkedNotes';
 import type { DeckWindowData, WindowEntry } from './deckPosition';
@@ -18,6 +19,7 @@ const person = {
 } as const;
 
 const supervisors = {
+	__args: { limit: LIST_LIMITS.supervisors },
 	id: true,
 	user: {
 		id: true,
@@ -34,6 +36,7 @@ const delegationCard = {
 	motivation: true,
 	experience: true,
 	members: {
+		__args: { limit: LIST_LIMITS.delegationMembers },
 		id: true,
 		isHeadDelegate: true,
 		user: person,
@@ -42,6 +45,7 @@ const delegationCard = {
 		school: { id: true, name: true, isForeignSchool: true, conferenceParticipationsCount: true }
 	},
 	appliedForRoles: {
+		__args: { limit: LIST_LIMITS.appliedForRoles },
 		id: true,
 		rank: true,
 		roleId: true,
@@ -61,7 +65,7 @@ const singleCard = {
 	experience: true,
 	user: person,
 	supervisors,
-	appliedForRoles: { id: true, name: true }
+	appliedForRoles: { __args: { limit: LIST_LIMITS.appliedForRoles }, id: true, name: true }
 } as const;
 
 /** Cards the deck window holds: what the strip can draw. */

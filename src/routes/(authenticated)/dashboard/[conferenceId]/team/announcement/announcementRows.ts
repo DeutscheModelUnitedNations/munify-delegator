@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 /** The conference's announcements as the team's page lists and edits them, newest first. */
@@ -21,13 +22,18 @@ export function fetchAnnouncements(conferenceId: string) {
 		author: { givenName: true, familyName: true },
 		publishedBy: { givenName: true, familyName: true },
 		audiences: {
+			__args: { limit: LIST_LIMITS.surveyOptions },
 			kind: true,
 			committeeId: true,
 			roleId: true,
 			surveyOptionId: true,
 			teamRole: true
 		},
-		attachments: { position: true, file: { fileName: true, url: true } }
+		attachments: {
+			__args: { limit: LIST_LIMITS.details },
+			position: true,
+			file: { fileName: true, url: true }
+		}
 	});
 }
 

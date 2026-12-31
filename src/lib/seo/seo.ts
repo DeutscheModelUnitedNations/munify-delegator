@@ -1,3 +1,4 @@
+import { webAddressOf } from '#lib/schemata/webAddress';
 import {
 	baseLocale,
 	deLocalizeUrl,
@@ -116,6 +117,7 @@ export function conferenceEventJsonLd({
 	description: string;
 }) {
 	const { longTitle, title, location, website, feeAmount, currency } = conference;
+	const sameAs = webAddressOf(website);
 	const registrationOpen = conference.state === 'PARTICIPANT_REGISTRATION';
 	return {
 		'@context': 'https://schema.org',
@@ -124,7 +126,7 @@ export function conferenceEventJsonLd({
 		...(longTitle && longTitle !== title ? { alternateName: title } : {}),
 		description,
 		url,
-		...(website ? { sameAs: website } : {}),
+		...(sameAs ? { sameAs } : {}),
 		startDate: conference.startConference.toISOString(),
 		endDate: conference.endConference.toISOString(),
 		eventStatus: 'https://schema.org/EventScheduled',

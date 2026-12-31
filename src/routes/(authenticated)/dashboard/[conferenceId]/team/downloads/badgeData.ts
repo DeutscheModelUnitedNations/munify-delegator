@@ -1,4 +1,5 @@
-import { fetchAllRows } from '#lib/api/allRows';
+import { LIST_LIMITS } from '#lib/api/listLimits';
+import { fetchAllNestedRows, fetchAllRows } from '#lib/api/allRows';
 import { client, type MediaConsentStatusEnum } from '#lib/api/rumbleClient/client';
 import { m } from '#lib/paraglide/messages';
 import formatNames from '#lib/helpers/formatNames';
@@ -20,7 +21,7 @@ function badgeUser(conferenceId: string) {
 		pronouns: true,
 		birthday: true,
 		conferenceParticipants: {
-			__args: { where: { conferenceId: { eq: conferenceId } } },
+			__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.own },
 			id: true,
 			paymentStatus: true,
 			termsAndConditions: true,
@@ -242,7 +243,7 @@ async function singleParticipantBadgeRows({ conferenceId, startConference }: Bad
 
 /** Supervisors with at least one student who got a seat; the others have nothing to attend. */
 async function supervisorBadgeRows({ conferenceId, startConference }: BadgeSource) {
-	const supervisors = await fetchAllRows((page) =>
+	const supervisors = await fetchAllNestedRows((page) =>
 		client.query.conferenceSupervisors({
 			__args: {
 				where: { conference: { id: { eq: conferenceId } } },
@@ -251,8 +252,15 @@ async function supervisorBadgeRows({ conferenceId, startConference }: BadgeSourc
 			},
 			user: badgeUser(conferenceId),
 			plansOwnAttendenceAtConference: true,
-			supervisedDelegationMembers: { delegation: { applied: true, assignedRoleId: true } },
-			supervisedSingleParticipants: { applied: true, assignedRole: { id: true } }
+			supervisedDelegationMembers: {
+				__args: { limit: LIST_LIMITS.supervised },
+				delegation: { applied: true, assignedRoleId: true }
+			},
+			supervisedSingleParticipants: {
+				__args: { limit: LIST_LIMITS.supervised },
+				applied: true,
+				assignedRole: { id: true }
+			}
 		})
 	);
 	return supervisors
@@ -384,10 +392,14 @@ export async function checkInTableBadges({
 export async function placardData(conferenceId: string) {
 	const [committeeSeats, nonStateActors] = await Promise.all([
 		client.query.committees({
-			__args: { where: { conferenceId: { eq: conferenceId } } },
+			__args: { where: { conferenceId: { eq: conferenceId } }, limit: LIST_LIMITS.committees },
 			abbreviation: true,
-			roles: { nation: { alpha2Code: true, alpha3Code: true } },
+			roles: {
+				__args: { limit: LIST_LIMITS.committeeRoles },
+				nation: { alpha2Code: true, alpha3Code: true }
+			},
 			delegationMembers: {
+				__args: { limit: 500 },
 				delegation: { assignedRole: { kind: true, name: true } }
 			}
 		}),

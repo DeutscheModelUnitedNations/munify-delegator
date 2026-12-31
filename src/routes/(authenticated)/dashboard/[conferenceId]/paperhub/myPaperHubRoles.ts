@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { fetchMyParticipation } from '#lib/api/myConferenceParticipation';
 import { client } from '#lib/api/rumbleClient/client';
 import { PAPER_ROLES, PARTICIPANT_CARE_ROLES } from '#lib/helpers/teamRoles';
@@ -28,7 +29,7 @@ export async function fetchMyPaperHubRoles(conferenceId: string) {
 			role: true
 		}),
 		client.subscribe.conferenceSupervisors({
-			__args: { where: forSupervisor },
+			__args: { where: forSupervisor, limit: LIST_LIMITS.own },
 			id: true,
 			supervisedDelegationMembers: { delegation: { id: true } }
 		})

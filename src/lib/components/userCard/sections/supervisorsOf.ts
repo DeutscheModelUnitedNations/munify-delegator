@@ -1,3 +1,4 @@
+import { LIST_LIMITS } from '#lib/api/listLimits';
 import { client } from '#lib/api/rumbleClient/client';
 
 const supervisorSelection = {
@@ -14,7 +15,8 @@ export async function fetchSupervisors({
 	conferenceId: string;
 }) {
 	const forUser = {
-		where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } }
+		where: { conference: { id: { eq: conferenceId } }, user: { id: { eq: userId } } },
+		limit: LIST_LIMITS.own
 	};
 	const [student, delegationMembers, singleParticipants] = await Promise.all([
 		client.subscribe.user({

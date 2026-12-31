@@ -14,6 +14,7 @@
 	import FormTextInput from '#lib/components/form/FormTextInput.svelte';
 	import FormTextArea from '#lib/components/form/FormTextArea.svelte';
 	import FormSection from '#lib/components/form/FormSection.svelte';
+	import { settledIdentityFields } from '#lib/helpers/identityLock';
 	import AddressSection from '#lib/components/form/AddressSection.svelte';
 	import PersonNameFields from '#lib/components/form/PersonNameFields.svelte';
 	import PersonalInformationFields from '#lib/components/form/PersonalInformationFields.svelte';
@@ -24,17 +25,22 @@
 	} from '#lib/api/userFormValues';
 	import { ADDRESS_FIELDS, addressRules } from '#lib/helpers/addressRules';
 	import { toast } from 'svelte-sonner';
+	import CancelEdit from './CancelEdit.svelte';
 
 	/** Edits a person's details. The email address comes from the sign-in account and is not one. */
 	interface Props {
 		userId: string;
 		/** The stored row, which the fields start from */
 		user: UserFormSource;
+		/** The reader's own profile with name and birthday locked (`ownIdentityLocked`) */
+		identityLocked: boolean;
 		/** The edit is over, saved or not */
 		ondone: () => void;
 	}
 
-	let { userId, user, ondone }: Props = $props();
+	let { userId, user, identityLocked, ondone }: Props = $props();
+
+	const lockedFields = $derived(identityLocked ? settledIdentityFields(user) : []);
 
 	// Seeded once: following the live row would discard what is being typed
 	const form = superForm(
@@ -80,7 +86,7 @@
 <Form {form} requireTaintedToSubmit={true}>
 	<FormSection title={m.contactInformation()} icon="address-book">
 		<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-			<PersonNameFields {form} fields={PERSON_NAME_FIELDS} />
+			<PersonNameFields {form} fields={PERSON_NAME_FIELDS} locked={lockedFields} />
 		</div>
 		<FormTextInput {form} name="phone" label={m.phoneNumber()} placeholder="+49 123456789" />
 		<FormTextArea
@@ -93,14 +99,13 @@
 	<AddressSection {form} fields={ADDRESS_FIELDS} rules={address} />
 	<FormSection title={m.personalInformation()} icon="user">
 		<div class="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
-			<PersonalInformationFields {form} fields={PERSONAL_INFORMATION_FIELDS} />
+			<PersonalInformationFields
+				{form}
+				fields={PERSONAL_INFORMATION_FIELDS}
+				birthdayLocked={lockedFields.includes('birthday')}
+			/>
 		</div>
 	</FormSection>
 </Form>
 
-<div class="mt-2 flex justify-center">
-	<button class="btn btn-sm btn-ghost" onclick={ondone}>
-		<i aria-hidden="true" class="ph-duotone ph-x"></i>
-		{m.cancel()}
-	</button>
-</div>
+<CancelEdit onclick={ondone} />
