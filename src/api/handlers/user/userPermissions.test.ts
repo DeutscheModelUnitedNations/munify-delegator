@@ -7,12 +7,28 @@ vi.mock('$app/env/private', () => ({
 	REDIS_URL: undefined
 }));
 import type { Context } from '#api/context';
+import type { ApiContext } from '#api/rumble';
 
-vi.mock('#api/db/db', () => ({ db: {} }));
+const { findUser, findRegistration } = vi.hoisted(() => ({
+	findUser: vi.fn(),
+	findRegistration: vi.fn()
+}));
+vi.mock('#api/db/db', () => ({
+	db: {
+		query: {
+			user: { findFirst: findUser },
+			conferenceParticipant: { findFirst: findRegistration }
+		}
+	}
+}));
 vi.mock('#api/rumble', () => ({ abilities: {} }));
 vi.mock('#api/services/oidc/OIDC', () => ({ OIDC: {} }));
-const { assertCanCompletePostalGuide, assertCanUpdateNewsletterPreferences, impersonationHandle } =
-	await import('./userPermissions');
+const {
+	assertCanChangeIdentity,
+	assertCanCompletePostalGuide,
+	assertCanUpdateNewsletterPreferences,
+	impersonationHandle
+} = await import('./userPermissions');
 const { IMPERSONATION_RETURN_COOKIE } = await import('./impersonationReturn');
 
 function signedInAs(email: string | undefined): Context {
@@ -74,6 +90,44 @@ describe('assertCanCompletePostalGuide', () => {
 	test('neither who impersonates nor an AI assistant does', () => {
 		expect(() => assertCanCompletePostalGuide(caller({ impersonator: { sub: 'care' } }))).toThrow();
 		expect(() => assertCanCompletePostalGuide(caller({ mcp: {} }))).toThrow();
+	});
+});
+
+describe('assertCanChangeIdentity', () => {
+	/** Ada, registered or not, saving `changes` on her profile, as herself or as a system admin. */
+	function saving({
+		changes,
+		registered = true,
+		admin = false
+	}: {
+		changes: Parameters<typeof assertCanChangeIdentity>[0]['changes'];
+		registered?: boolean;
+		admin?: boolean;
+	}) {
+		findUser.mockResolvedValue({
+			givenName: 'Ada',
+			familyName: 'Lovelace',
+			birthday: new Date('2008-12-10')
+		});
+		findRegistration.mockResolvedValue(registered ? { id: 'participant' } : undefined);
+		const ctx = { hasRole: () => admin, oidc: { user: { sub: 'ada' } } };
+		// TYPE-SAFETY-EXCEPTION: as `signedInAs`, the check reads only the caller's system role.
+		return assertCanChangeIdentity({ ctx: ctx as unknown as ApiContext, id: 'ada', changes });
+	}
+
+	test('refuses a registered person another name or birthday', async () => {
+		await expect(saving({ changes: { givenName: 'Eve' } })).rejects.toThrow();
+		await expect(saving({ changes: { birthday: new Date('2000-01-01') } })).rejects.toThrow();
+	});
+
+	test('lets them save what is already there', async () => {
+		await expect(saving({ changes: { givenName: 'Ada' } })).resolves.toBeUndefined();
+	});
+
+	test('leaves whoever is not registered, and system admins, free', async () => {
+		const changes = { givenName: 'Eve' };
+		await expect(saving({ changes, registered: false })).resolves.toBeUndefined();
+		await expect(saving({ changes, admin: true })).resolves.toBeUndefined();
 	});
 });
 
